@@ -7,6 +7,31 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+# MARS — Duta Persada Yogyakarta
+
+**Marketing & Admission Recruitment System** · Plan Smarter. Engage Better. Convert More.
+
+## Menjalankan lokal
+
+1. Jalankan `composer install` dan `npm ci`. Pada instalasi baru saja, salin `.env.example`, lalu `php artisan key:generate`. Lindungi `.env` dan jangan mengganti key instalasi existing.
+2. Gunakan database MySQL development khusus; periksa target dengan `php artisan migrate:status`. Jalankan `php artisan migrate` hanya terhadap target yang sudah disetujui, tanpa reset database existing.
+3. Jalankan `npm run build` dan `php artisan serve --host=127.0.0.1`. Lihat `php artisan list mars` untuk perintah lokal. Di Git Bash dapat menggunakan `php.exe` untuk menghindari wrapper `winpty`.
+4. Jalankan `php artisan test` dengan SQLite in-memory sesuai `phpunit.xml`. Lihat [otomasi](docs/AUTOMATION_RULES.md) untuk scheduler dan queue worker.
+
+### Aktivasi Core Marketing
+
+Setelah migration selesai, buat akun bila belum ada dengan `php artisan mars:user:create`. Operator yang berwenang dapat memberi peran ke akun yang sudah ada sekaligus membuat periode penerimaan aktif:
+
+```powershell
+php artisan mars:core-setup "EMAIL_AKUN" --role=marketing_manager --period-code=KODE_PERIODE --period-name="NAMA PERIODE" --starts-on=YYYY-MM-DD --ends-on=YYYY-MM-DD --confirm
+```
+
+Ganti placeholder dengan data yang benar. Perintah menambahkan peran yang dipilih; tidak mencabut peran lama atau menimpa konfigurasi periode yang berbeda. Jalankan hanya setelah memastikan database tujuan. Tidak ada akun atau periode dummy yang dibuat otomatis.
+
+Dokumentasi: [PRD](docs/PRD.md), [arsitektur](docs/ARCHITECTURE.md), [skema](docs/DATABASE_SCHEMA.md), [alur bisnis](docs/BUSINESS_FLOW.md), [roadmap](docs/DEVELOPMENT_ROADMAP.md), dan [progres](docs/PROGRESS.md).
+
+---
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
