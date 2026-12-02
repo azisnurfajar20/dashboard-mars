@@ -1,34 +1,47 @@
+@use 'sass:list';
+
 // Metis/Bootstrap ordering follows upstream's main.scss, limited to the MARS shell.
 @import 'bootstrap/scss/functions';
-@import 'metis/abstracts/variables';
+@import '../../src-modern/styles/scss/abstracts/variables';
+$font-family-sans-serif: list.join(('Inter Variable',), $font-family-sans-serif, comma);
 @import 'bootstrap/scss/variables';
 @import 'bootstrap/scss/variables-dark';
 @import 'bootstrap/scss/maps';
 @import 'bootstrap/scss/mixins';
 @import 'bootstrap/scss/utilities';
 
+$bi-font-path: 'bootstrap-icons/font/fonts';
+@import '../../src-modern/styles/scss/components/bootstrap-icons-subset';
+
 @import 'bootstrap/scss/root';
 @import 'bootstrap/scss/reboot';
 @import 'bootstrap/scss/type';
 @import 'bootstrap/scss/containers';
+@import 'bootstrap/scss/grid';
 @import 'bootstrap/scss/tables';
 @import 'bootstrap/scss/forms';
 @import 'bootstrap/scss/buttons';
 @import 'bootstrap/scss/nav';
 @import 'bootstrap/scss/navbar';
 @import 'bootstrap/scss/card';
+@import 'bootstrap/scss/badge';
 @import 'bootstrap/scss/breadcrumb';
 @import 'bootstrap/scss/alert';
 @import 'bootstrap/scss/utilities/api';
 
-@import 'metis/layout/header';
-@import 'metis/layout/sidebar';
-@import 'metis/layout/main';
-@import 'metis/layout/footer';
-@import 'metis/components/a11y';
-@import 'metis/components/navigation';
-@import 'metis/pages/login';
-@import 'metis/themes/light';
+@import '../../src-modern/styles/scss/components/cards';
+@import '../../src-modern/styles/scss/layout/header';
+@import '../../src-modern/styles/scss/layout/sidebar';
+@import '../../src-modern/styles/scss/layout/main';
+@import '../../src-modern/styles/scss/layout/footer';
+@import '../../src-modern/styles/scss/components/a11y';
+@import '../../src-modern/styles/scss/components/navigation';
+@import '../../src-modern/styles/scss/components/tables';
+@import '../../src-modern/styles/scss/components/hamburger';
+@import '../../src-modern/styles/scss/components/header-buttons';
+@import '../../src-modern/styles/scss/pages/login';
+@import '../../src-modern/styles/scss/themes/dark';
+@import '../../src-modern/styles/scss/themes/light';
 
 .skip-link { position: fixed; }
 
@@ -46,7 +59,11 @@
 .admin-footer { min-height: var(--footer-height); }
 .mars-welcome { max-width: 48rem; overflow-wrap: anywhere; }
 .auth-form .form-control { font-size: 1rem; }
-.mars-nav-toggle:not([hidden]) { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; }
+.hamburger-menu[hidden], [data-theme-toggle][hidden], .auth-password-toggle[hidden] { display: none; }
+.auth-password .form-control.is-invalid { background-position: right 3rem center; padding-inline-end: 4.5rem; }
+.auth-password:has(.auth-password-toggle[hidden]) .form-control { padding-inline-end: .75rem; }
+.auth-password:has(.auth-password-toggle[hidden]) .form-control.is-invalid { background-position: right .75rem center; padding-inline-end: 2.5rem; }
+.mars-lead-table thead th { color: var(--bs-secondary-color); }
 
 .mars-page-heading {
     display: flex;
@@ -92,4 +109,126 @@
     }
 
     .mars-nav-enhanced .admin-sidebar.show { visibility: visible; }
+}
+
+.mars-dashboard {
+    display: grid;
+    gap: 1.25rem;
+    overflow-wrap: anywhere;
+
+
+    &__eyebrow {
+        margin-bottom: .375rem;
+        color: var(--bs-secondary-color);
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    &__controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .5rem;
+
+        .btn { min-height: 2.75rem; }
+        a.btn { display: inline-flex; align-items: center; justify-content: center; }
+    }
+
+    &__fields,
+    &__columns,
+    &__stack {
+        display: grid;
+        gap: .75rem;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &__fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+    &__fields > div { min-width: 0; }
+    &__fields .form-select { min-height: 2.75rem; }
+
+
+    &__stat-label {
+        color: var(--ink-secondary);
+        font-size: .6875rem;
+        font-weight: 500;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    @media (min-width: 1280px) {
+        &__columns--overview { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: stretch; }
+    }
+
+    .activity-feed { mask-image: none; }
+
+    &__columns {
+        gap: 1rem;
+        align-items: start;
+
+        @media (min-width: 768px) and (max-width: 991.98px), (min-width: 1100px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    &__trend,
+    &__entries {
+        list-style: none;
+        padding: 0;
+    }
+
+    &__entries > li + li {
+        border-top: 1px solid var(--bs-border-color);
+        margin-top: .75rem;
+        padding-top: .75rem;
+    }
+
+    &__trend,
+    &__distribution {
+        display: grid;
+        gap: .625rem;
+    }
+
+    &__trend-day {
+        display: grid;
+        grid-template-columns: minmax(0, 5.5rem) minmax(1.5rem, 1fr) minmax(2.5rem, max-content);
+        gap: .5rem;
+        align-items: center;
+    }
+
+    &__distribution > div {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: .25rem .5rem;
+
+        .mars-dashboard__bar { grid-column: 1 / -1; }
+    }
+
+    &__count {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+
+    &__bar {
+        display: block;
+        height: .625rem;
+        background: var(--bs-secondary-bg);
+        border: 1px solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius);
+
+        > span {
+            display: block;
+            height: 100%;
+            width: var(--mars-dashboard-share);
+            background: var(--bs-secondary-color);
+            border-radius: inherit;
+
+            @media (forced-colors: active) {
+                forced-color-adjust: none;
+                background: CanvasText;
+            }
+        }
+    }
+
+    &__trend-day .mars-dashboard__bar { height: .875rem; }
 }

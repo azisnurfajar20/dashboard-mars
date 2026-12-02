@@ -7,8 +7,10 @@
         $taskStatuses = ['open' => 'Terbuka', 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan'];
     @endphp
 
-    <h1 class="mb-2">Pusat Tindakan</h1>
-    <p class="mb-4 text-body-secondary">Lihat tugas tindak lanjut dan tandai tugas yang sudah dikerjakan. Tindakan ini tidak mengirim pesan.</p>
+    <header class="mb-4">
+        <h1 class="h3 mb-0">Pusat Tindakan</h1>
+        <p class="mb-0 text-body-secondary">Lihat tugas tindak lanjut dan tandai tugas yang sudah dikerjakan. Tindakan ini tidak mengirim pesan.</p>
+    </header>
 
     @if ($tasks->isEmpty())
         <section class="card mb-4" aria-labelledby="actions-empty">
@@ -23,7 +25,7 @@
                 @php($contactBlocked = $task->lead?->do_not_contact_at !== null && $task->isContactWork())
                 <li class="card mars-wrap">
                     <div class="card-body d-flex flex-column">
-                        <h2 class="h5 card-title" id="task-title-{{ $task->id }}">{{ $task->title }}</h2>
+                        <h2 class="h5 card-title" id="task-title-{{ $task->id }}"><i class="bi bi-check2-square me-2" aria-hidden="true"></i>{{ $task->title }}</h2>
                         <dl class="mb-3">
                             <dt>Status</dt>
                             <dd>{{ $taskStatuses[$task->status] ?? 'Tidak diketahui' }}</dd>
@@ -49,7 +51,7 @@
                                 @csrf
                                 @method('PATCH')
                                 <button class="btn btn-primary" type="submit" id="task-complete-{{ $task->id }}"
-                                        aria-labelledby="task-complete-{{ $task->id }} task-title-{{ $task->id }}">Tandai selesai</button>
+                                        aria-labelledby="task-complete-{{ $task->id }} task-title-{{ $task->id }}"><i class="bi bi-check-lg me-2" aria-hidden="true"></i>Tandai selesai</button>
                             </form>
                         @endif
                     </div>

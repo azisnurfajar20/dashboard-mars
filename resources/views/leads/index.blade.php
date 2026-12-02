@@ -8,15 +8,15 @@
         $priorities = ['hot' => 'Hot', 'warm' => 'Warm', 'cold' => 'Cold'];
     @endphp
 
-    <div class="mars-page-heading mb-4">
+    <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
-            <h1 class="mb-2">Daftar Lead</h1>
+            <h1 class="h3 mb-0">Daftar Lead</h1>
             <p class="mb-0 text-body-secondary">Temukan dan kelola calon mahasiswa yang dapat Anda akses.</p>
         </div>
-        <a class="btn btn-primary" href="{{ route('leads.create') }}">Tambah lead</a>
-    </div>
+        <a class="btn btn-primary" href="{{ route('leads.create') }}"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Tambah lead</a>
+    </header>
 
-    <form method="GET" action="{{ route('leads.index') }}" class="card mb-4" role="search" aria-label="Cari dan saring lead">
+    <form method="GET" action="{{ route('leads.index') }}" class="card table-controls mb-4" role="search" aria-label="Cari dan saring lead">
         <div class="card-body">
             <div class="mars-field-grid">
                 <div>
@@ -43,7 +43,7 @@
                 </div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                <button class="btn btn-primary" type="submit">Terapkan filter</button>
+                <button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-2" aria-hidden="true"></i>Terapkan filter</button>
                 @if ($filters)
                     <a class="btn btn-outline-secondary" href="{{ route('leads.index') }}">Reset filter</a>
                 @endif
@@ -61,7 +61,7 @@
     @else
         <div class="card mb-4">
             <div class="table-responsive">
-                <table class="table mars-lead-table align-middle mb-0">
+                <table class="table table-hover mars-lead-table align-middle mb-0">
                     <caption class="visually-hidden">Nama, periode penerimaan, dan prioritas lead</caption>
                     <thead>
                         <tr>

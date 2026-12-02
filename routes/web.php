@@ -16,7 +16,8 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard', \App\Http\Controllers\DashboardController::class)
+        ->middleware('cache.headers:private;no_store')->name('dashboard');
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 
     Route::prefix('leads')->name('leads.')->middleware(['can:mars.leads', 'cache.headers:private;no_store'])->group(function () {

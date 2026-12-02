@@ -1,4 +1,23 @@
+import '@fontsource-variable/inter/wght.css';
 import '../css/mars.scss';
+import { initTheme } from './metis-theme.js';
+
+initTheme();
+
+const password = document.getElementById('login-password');
+const reveal = document.querySelector('.auth-password-toggle');
+
+if (password && reveal) {
+    const icon = reveal.querySelector('.bi');
+    reveal.addEventListener('click', () => {
+        const visible = password.type === 'password';
+        password.type = visible ? 'text' : 'password';
+        reveal.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+        icon.classList.toggle('bi-eye', !visible);
+        icon.classList.toggle('bi-eye-slash', visible);
+    });
+    reveal.hidden = false;
+}
 
 const menu = document.getElementById('mars-navigation');
 const toggle = document.querySelector('[aria-controls="mars-navigation"]');

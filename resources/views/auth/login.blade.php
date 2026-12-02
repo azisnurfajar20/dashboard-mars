@@ -10,7 +10,7 @@
 
     <form class="auth-form" action="{{ route('login.store') }}" method="POST">
         @csrf
-        <div class="mb-4">
+        <div class="mb-3">
             <label class="form-label" for="login-email">Alamat email</label>
             <input type="email" id="login-email" name="email" value="{{ old('email') }}"
                    class="form-control @error('email') is-invalid @enderror"
@@ -23,12 +23,17 @@
 
         <div class="mb-4">
             <label class="form-label" for="login-password">Kata sandi</label>
-            <input type="password" id="login-password" name="password"
-                   class="form-control @error('password') is-invalid @enderror"
-                   autocomplete="current-password" required
-                   @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
+            <div class="auth-password">
+                <input type="password" id="login-password" name="password"
+                       class="form-control @error('password') is-invalid @enderror"
+                       autocomplete="current-password" required
+                       @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
+                <button type="button" class="auth-password-toggle" aria-controls="login-password" aria-label="Tampilkan kata sandi" hidden>
+                    <i class="bi bi-eye" aria-hidden="true"></i>
+                </button>
+            </div>
             @error('password')
-                <div class="invalid-feedback" role="alert" id="password-error">{{ $message }}</div>
+                <div class="invalid-feedback d-block" role="alert" id="password-error">{{ $message }}</div>
             @enderror
         </div>
 
