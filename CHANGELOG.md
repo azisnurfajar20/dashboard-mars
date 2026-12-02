@@ -1,3 +1,11 @@
+# MARS Changelog
+
+## Unreleased
+
+- Mulai milestone fondasi: discovery, checkpoint Git, dan dokumentasi arsitektur serta alur bisnis.
+
+---
+
 # Release Notes
 
 ## [Unreleased](https://github.com/laravel/laravel/compare/v13.10.1...13.x)
