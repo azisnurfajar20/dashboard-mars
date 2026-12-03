@@ -8,16 +8,16 @@
     ];
 @endphp
 
-<form class="card" method="GET" action="{{ route('dashboard') }}" aria-labelledby="dashboard-filters">
+<form class="card mb-4" method="GET" action="{{ route('dashboard') }}" aria-labelledby="dashboard-filters">
     <div class="card-body">
         <h2 class="h5 mb-2" id="dashboard-filters">Filter dasbor</h2>
         <p class="text-body-secondary mb-3" id="dashboard-range-hint">Rentang tanggal menyaring berdasarkan kapan lead dibuat, bukan tanggal tugas atau aktivitas.</p>
-        <div class="mars-dashboard__fields">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
             @foreach ($fields as $key => [$label, $allLabel])
                 @if ($key === 'pic' && $options[$key] === [])
                     @continue
                 @endif
-                <div>
+                <div class="col">
                     <label class="form-label" for="dashboard-filter-{{ $key }}">{{ $label }}</label>
                     <select class="form-select" id="dashboard-filter-{{ $key }}" name="{{ $key }}"
                             @if ($key === 'range') aria-describedby="dashboard-range-hint" @endif>
@@ -31,7 +31,7 @@
                 </div>
             @endforeach
         </div>
-        <div class="mars-dashboard__controls mt-3">
+        <div class="d-flex flex-wrap gap-2 mt-3">
             <button class="btn btn-primary" type="submit">Terapkan filter</button>
             <a class="btn btn-outline-secondary" href="{{ route('dashboard') }}">Reset filter</a>
         </div>

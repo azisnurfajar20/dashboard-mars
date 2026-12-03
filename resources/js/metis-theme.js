@@ -1,40 +1,41 @@
-// Adapted from Metis src-modern/scripts/utils/theme-manager.js (MIT).
-// Persist explicit choices only, so the default continues to follow the OS.
-export function initTheme() {
-    const root = document.documentElement;
-    const system = window.matchMedia('(prefers-color-scheme: dark)');
-    const buttons = document.querySelectorAll('[data-theme-toggle]');
-    const key = 'mars-theme';
-    let preference;
-    try {
-        const stored = localStorage.getItem(key);
-        if (stored === 'light' || stored === 'dark') preference = stored;
-    } catch {
-        // Storage can be blocked; the toggle still works for this page.
-    }
+import { ThemeManager } from '../metis/scripts/utils/theme-manager.js';
 
-    function apply() {
-        const theme = preference ?? (system.matches ? 'dark' : 'light');
-        root.setAttribute('data-bs-theme', theme);
-        for (const button of buttons) {
-            button.setAttribute('aria-pressed', String(theme === 'dark'));
-            button.querySelector('.theme-icon-light').classList.toggle('d-none', theme === 'dark');
-            button.querySelector('.theme-icon-dark').classList.toggle('d-none', theme === 'light');
+class MarsTheme extends ThemeManager {
+    getStoredTheme() {
+        try {
+            const stored = localStorage.getItem('theme') ?? localStorage.getItem('mars-theme');
+            return stored === 'light' || stored === 'dark' ? stored : null;
+        } catch {
+            return null;
         }
     }
 
-    apply();
-    system.addEventListener('change', apply);
-    for (const button of buttons) {
+    setTheme(theme) {
+        // Leave the OS preference active until the user explicitly picks a theme.
+        document.documentElement.setAttribute('data-bs-theme', theme);
+        this.currentTheme = theme;
+        this.updateThemeIcons();
+    }
+}
+
+export function initTheme() {
+    const theme = new MarsTheme();
+
+    for (const button of document.querySelectorAll('[data-theme-toggle]')) {
+        const syncButton = () => button.setAttribute('aria-pressed', String(theme.getCurrentTheme() === 'dark'));
+        const observer = new MutationObserver(syncButton);
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
+
         button.addEventListener('click', () => {
-            preference = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+            theme.toggleTheme();
             try {
-                localStorage.setItem(key, preference);
+                localStorage.setItem('theme', theme.getCurrentTheme());
             } catch {
-                // Keep the in-page choice even when storage is blocked.
+                // The choice still works for this page if storage is unavailable.
             }
-            apply();
         });
+
+        syncButton();
         button.hidden = false;
     }
 }

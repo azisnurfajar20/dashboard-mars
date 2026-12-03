@@ -1,0 +1,1 @@
+@extends('errors.metis', ['status' => $exception->getStatusCode(), 'heading' => 'Permintaan tidak dapat diproses', 'description' => 'Periksa akses dan data permintaan, lalu coba lagi dari halaman utama.'])

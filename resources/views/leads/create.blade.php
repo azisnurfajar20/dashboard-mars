@@ -3,8 +3,12 @@
 @section('title', 'Tambah Lead')
 
 @section('content')
-    <h1 class="mb-2">Tambah Lead</h1>
-    <p class="mb-4 text-body-secondary">Catat calon mahasiswa untuk ditindaklanjuti oleh tim pemasaran.</p>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">Tambah Lead</h1>
+            <p class="text-muted mb-0">Catat calon mahasiswa untuk ditindaklanjuti oleh tim pemasaran.</p>
+        </div>
+    </div>
 
     @include('leads._form', [
         'formAction' => route('leads.store'),

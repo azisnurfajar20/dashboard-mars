@@ -45,3 +45,14 @@ php artisan boost:install
 
 Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
 </laravel-boost-guidelines>
+
+## MARS frontend
+
+Inspect the nearest matching page in the original Metis distribution before
+creating a page or extending the interface. Runtime sources are in resources/metis. Reuse its DOM
+hierarchy, classes, data attributes and assets. Bind Laravel routes, permissions
+and MARS data in Blade. Keep the reference directory read-only and obtain
+approval before introducing a different frontend architecture.
+
+Verify the rendered page against the original reference at desktop and mobile
+widths, and check the production asset build before finishing.

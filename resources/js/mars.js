@@ -1,75 +1,64 @@
-import '@fontsource-variable/inter/wght.css';
-import '../css/mars.scss';
+import '@fontsource-variable/inter';
+import '../metis/styles/scss/main.scss';
+import { Dropdown, Tooltip } from 'bootstrap';
+import { SidebarManager } from '../metis/scripts/components/sidebar.js';
 import { initTheme } from './metis-theme.js';
+
+// Register the original template image for Vite::asset in the Blade navbar.
+import.meta.glob('../metis/assets/images/avatar-placeholder.svg', {
+    eager: true,
+    query: '?url',
+});
 
 initTheme();
 
-const password = document.getElementById('login-password');
-const reveal = document.querySelector('.auth-password-toggle');
+class MarsSidebar extends SidebarManager {
+    syncAria() {
+        super.syncAria();
+        this.sidebar.inert = this.isMobile && !this.sidebar.classList.contains('show');
+    }
 
-if (password && reveal) {
-    const icon = reveal.querySelector('.bi');
-    reveal.addEventListener('click', () => {
-        const visible = password.type === 'password';
-        password.type = visible ? 'text' : 'password';
-        reveal.setAttribute('aria-label', visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-        icon.classList.toggle('bi-eye', !visible);
-        icon.classList.toggle('bi-eye-slash', visible);
-    });
-    reveal.hidden = false;
+    openMobile() {
+        super.openMobile();
+        this.sidebar.querySelector('a[href]')?.focus();
+    }
+
+    closeMobile() {
+        const focusedInside = this.sidebar.contains(document.activeElement);
+        super.closeMobile();
+        if (focusedInside) this.toggleButton.focus();
+    }
 }
 
-const menu = document.getElementById('mars-navigation');
-const toggle = document.querySelector('[aria-controls="mars-navigation"]');
+if (document.getElementById('admin-sidebar')) {
+    new MarsSidebar();
+}
 
-if (menu && toggle) {
-    const mobile = window.matchMedia('(max-width: 991.98px)');
-    const firstLink = menu.querySelector('a[href]');
-    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
-    const isInDisclosure = target => menu.contains(target) || toggle.contains(target);
+document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(element => new Dropdown(element));
+document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(element => new Tooltip(element));
 
-    function setOpen(open, restoreFocus = false) {
-        toggle.setAttribute('aria-expanded', String(open));
-        menu.classList.toggle('show', open);
-        if (open) firstLink?.focus();
-        if (restoreFocus) toggle.focus();
-    }
+const fullscreen = document.querySelector('[data-fullscreen-toggle]');
+if (fullscreen && document.fullscreenEnabled) {
+    fullscreen.classList.add('d-lg-inline-block');
+    fullscreen.addEventListener('click', () => {
+        const change = document.fullscreenElement
+            ? document.exitFullscreen()
+            : document.documentElement.requestFullscreen();
+        change.catch(() => {});
+    });
+}
 
-    function syncViewport() {
-        if (mobile.matches) {
-            toggle.hidden = false;
-            setOpen(false, menu.contains(document.activeElement));
-        } else {
-            if (document.activeElement === toggle) firstLink?.focus();
-            toggle.hidden = true;
-            setOpen(false);
-        }
-    }
-
-    toggle.addEventListener('click', () => setOpen(!isOpen()));
+const search = document.querySelector('[data-search-input]');
+if (search) {
     document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && isOpen()) {
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey
+            && event.code === 'KeyK' && search.getClientRects().length > 0) {
             event.preventDefault();
-            setOpen(false, true);
+            search.focus();
         }
     });
-    document.addEventListener('focusin', (event) => {
-        if (isOpen() && !isInDisclosure(event.target)) setOpen(false);
-    });
-    document.addEventListener('focusout', (event) => {
-        if (!isOpen() || !isInDisclosure(event.target) || event.relatedTarget !== null) return;
+}
 
-        // Tab can leave the document without a matching focusin. Let native focus settle first.
-        window.setTimeout(() => {
-            if (isOpen() && (!document.hasFocus() || !isInDisclosure(document.activeElement))) setOpen(false);
-        }, 0);
-    });
-    document.addEventListener('click', (event) => {
-        if (isOpen() && !isInDisclosure(event.target)) {
-            setOpen(false, menu.contains(document.activeElement));
-        }
-    });
-    mobile.addEventListener('change', syncViewport);
-    document.documentElement.classList.add('mars-nav-enhanced');
-    syncViewport();
+if (document.body.dataset.page === 'dashboard') {
+    import('./mars-dashboard.js');
 }

@@ -7,9 +7,12 @@
     <meta name="theme-color" content="#2563eb">
     <title>@yield('title') · MARS</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/mars-mark.svg') }}">
-    @vite('resources/js/mars.js')
+    @section('assets')
+        @vite('resources/js/mars.js')
+    @show
+    @vite('resources/css/mars.scss')
 </head>
-<body>
+<body class="@yield('body-class')" data-page="@yield('body-page')">
     @yield('body')
 </body>
 </html>

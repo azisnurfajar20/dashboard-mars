@@ -25,18 +25,22 @@
         ];
     @endphp
 
-    <a class="d-inline-block mb-3" href="{{ route('leads.index') }}">Kembali ke daftar lead</a>
-    <div class="mars-page-heading mb-4">
-        <h1 class="mb-0 mars-wrap">{{ $lead->full_name }}</h1>
-        <a class="btn btn-primary" href="{{ route('leads.edit', $lead->id) }}">Edit lead</a>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-break">{{ $lead->full_name }}</h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" href="{{ route('leads.index') }}"><i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Daftar Lead</a>
+            <a class="btn btn-primary" href="{{ route('leads.edit', $lead->id) }}">Edit lead</a>
+        </div>
     </div>
 
     <section class="card mb-4" aria-labelledby="lead-information">
+        <div class="card-header">
+            <h2 class="h5 card-title mb-0" id="lead-information">Informasi lead</h2>
+        </div>
         <div class="card-body">
-            <h2 class="h5 mb-3" id="lead-information">Informasi lead</h2>
-            <dl class="mars-field-grid mars-wrap mb-0">
+            <dl class="row g-3 mb-0 text-break">
                 @foreach ($leadDetails as $label => $value)
-                    <div>
+                    <div class="col-md-6 col-xl-4">
                         <dt>{{ $label }}</dt>
                         <dd class="mb-0">{{ $value ?? 'Tidak tercatat' }}</dd>
                     </div>
@@ -46,14 +50,16 @@
     </section>
 
     <section class="card mb-4" aria-labelledby="lead-contact">
+        <div class="card-header">
+            <h2 class="h5 card-title mb-0" id="lead-contact">Kontak</h2>
+        </div>
         <div class="card-body">
-            <h2 class="h5 mb-3" id="lead-contact">Kontak</h2>
             @if ($lead->do_not_contact_at !== null)
                 <p class="alert alert-warning">Jangan hubungi lead ini.</p>
             @endif
-            <dl class="mars-field-grid mars-wrap mb-0">
+            <dl class="row g-3 mb-0 text-break">
                 @foreach ($contactDetails as $label => $value)
-                    <div>
+                    <div class="col-md-6 col-xl-4">
                         <dt>{{ $label }}</dt>
                         <dd class="mb-0">{{ $value ?? 'Tidak tercatat' }}</dd>
                     </div>
@@ -63,9 +69,11 @@
     </section>
 
     <section class="card" aria-labelledby="lead-activity">
+        <div class="card-header">
+            <h2 class="h5 card-title mb-0" id="lead-activity">Riwayat aktivitas</h2>
+        </div>
         <div class="card-body">
-            <h2 class="h5 mb-3" id="lead-activity">Riwayat aktivitas</h2>
-            <ul class="list-unstyled mb-0 mars-wrap" role="list">
+            <ul class="list-unstyled mb-0 text-break" role="list">
                 @forelse ($activities as $activity)
                     <li class="py-3 border-top">
                         <p class="fw-semibold mb-1">{{ $activityLabels[$activity->type] ?? 'Aktivitas lead' }}</p>

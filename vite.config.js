@@ -6,7 +6,13 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/mars.js'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.js',
+                'resources/js/mars.js',
+                'resources/css/mars.scss',
+                'resources/metis/scripts/auth.js',
+            ],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {
@@ -16,12 +22,22 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    resolve: {
+        alias: {
+            '~bootstrap': 'bootstrap',
+            '~bootstrap-icons': 'bootstrap-icons',
+        },
+    },
+    build: {
+        // Blade resolves this original template image by its manifest key.
+        assetsInlineLimit: (filePath) => filePath.endsWith('avatar-placeholder.svg') ? false : undefined,
+    },
     css: {
         preprocessorOptions: {
             scss: {
-                // Bootstrap 5 and upstream Metis still use Sass's legacy import API.
+                // Match Metis's Sass deprecation settings without changing its source.
                 quietDeps: true,
-                silenceDeprecations: ['import'],
+                silenceDeprecations: ['legacy-js-api', 'import', 'global-builtin', 'color-functions', 'if-function'],
             },
         },
     },

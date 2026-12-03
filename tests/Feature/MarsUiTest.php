@@ -33,7 +33,7 @@ class MarsUiTest extends TestCase
 
         $this->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('aria-controls="mars-navigation"', false)
+            ->assertSee('aria-controls="admin-sidebar"', false)
             ->assertSee('aria-current="page"', false)
             ->assertSee('action="'.route('logout').'" method="POST"', false)
             ->assertSee('name="_token"', false)

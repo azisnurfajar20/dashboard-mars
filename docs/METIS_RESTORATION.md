@@ -1,21 +1,41 @@
-# MARS — Metis UI restoration
+# Refaktor native Metis MARS
 
-Status: implementation exercised locally; independent visual QA is separate (SENTINEL `t_eb3b02cb`). Not release approval.
+## Audit
 
-## Root cause and integration
+Folder referensi berpindah ke `metis-v1.0.0/src-modern` tetapi sebagian impor aplikasi masih mengarah ke `src-modern` di root. Dashboard sebelumnya menggunakan progress bar sebagai pengganti grafik Metis. Login dan beberapa halaman lead masih menggunakan markup dan interaksi perantara.
 
-MARS previously used a subset of Metis Sass with app-specific Blade markup. Icon glyphs were SVG/text substitutes where Metis used Bootstrap Icons; the shared layout was fixed to light mode; dashboard chart and block layout were not the original Metis demo. The reference is the read-only `src-modern` directory. Sass now consumes Metis variables, shared layout, card, accessibility, navigation, login, icon subset, and light/dark styles. Inter Variable and Bootstrap Icons are bundled locally. MARS Blade adapts compatible markup and routes to real scoped data; production pages do not load demo scripts or demo records.
+Backend Laravel, route, policy, migration, dan database operasional dipertahankan. Audit route menemukan login, dashboard, daftar lead, buat/edit/detail lead, dan Pusat Tindakan. Modul lain yang disebutkan dalam spesifikasi belum memiliki route atau halaman MARS aktif. Refaktor ini mencakup state kesalahan HTTP melalui view 404, 4xx, dan 5xx.
 
-## Implementation files
+## Pemetaan sumber dan hasil
 
-- `package.json`, `package-lock.json`, `THIRD_PARTY_NOTICES.md`, `resources/licenses/`.
-- `resources/css/mars.scss`, `resources/js/mars.js`, `resources/js/metis-theme.js`.
-- `resources/views/layouts/{admin,auth}.blade.php`, `resources/views/partials/{header,sidebar,theme-toggle}.blade.php`.
-- `resources/views/auth/login.blade.php`, `resources/views/dashboard.blade.php`, `resources/views/leads/index.blade.php`, `resources/views/actions/index.blade.php`.
+| Sumber di `metis-v1.0.0/src-modern` | Penggunaan di MARS |
+| --- | --- |
+| `index.html` | Root layout, header, sidebar, backdrop, area konten, footer, kartu statistik, panel aktivitas dan container grafik dashboard |
+| `login.html`, `scripts/auth.js`, `scripts/components/auth.js` | Layout dan form login, visibility kata sandi, tema. Form mengirim POST Laravel dan menampilkan pesan validasi server |
+| `404.html`, `500.html` | Layout kesalahan dan tampilan status HTTP. Tautan kembali dan coba lagi disambungkan ke permintaan Laravel |
+| `users.html`, `elements-tables.html` | Daftar Lead, pencarian, tabel kosong dan pagination |
+| `forms.html`, `elements-forms.html` | Tambah/edit lead, grup input, validasi, tombol submit dan preferensi kontak |
+| `elements-cards.html` | Detail lead dan Pusat Tindakan |
+| `styles/scss/main.scss`, `scripts/utils/theme-manager.js`, `scripts/components/sidebar.js` | Sass asli, tema Metis, collapse dan overlay sidebar |
+| `scripts/utils/apex.js`, `scripts/utils/chart-palette.js`, `scripts/components/dashboard.js` | Adapter ApexCharts dan palet asli, konfigurasi widget area, batang dan donat yang diikat ke data dashboard Laravel |
 
-## Evidence and caveats
+## Penyesuaian yang dipertahankan
 
-- Metis original build passed in scratch; MARS Vite production build and Blade compilation passed. ATLAS verified 13 application routes. Selected SQLite in-memory regressions on the integrated tree passed: 29 tests, 303 assertions. Full PHPUnit discovery was not counted as passing: earlier draft tests have duplicate declarations.
-- Edge comparison captured the original and MARS at 1440, 768, and 360 px with isolated SQLite. The dashboard on all three matched the reference header height (56 px), sidebar width (240 px) and card radius (8 px); neither page had horizontal overflow in the measured viewports. MARS rendered with `Inter Variable` and the `bootstrap-icons` pseudo-element font.
-- Artifacts: `C:/Users/User/AppData/Local/hermes/cache/scratch/mars-metis-before/before-{1440,768,360}.png`; `C:/Users/User/AppData/Local/hermes/cache/scratch/mars-metis-compare/{metis,after}-{1440,768,360}.png`; combined `comparison-1440.png` in the latter directory.
-- Visual parity remains incomplete: dashboard has MARS metrics/actions instead of Metis demo controls, and its chart uses a CSS implementation with actual Laravel data rather than ApexCharts. This comparison was dashboard-only; independent QA covers broader pages and interaction. No deployment, schema change, or write to the configured database was performed for this task.
+- Hapus impor folder lama, toggle kata sandi JS khusus dan partial progress bar dashboard. Gunakan asset avatar Metis melalui manifest Vite.
+- Aturan CSS penghubung hanya memilih nama keluarga `Inter Variable` dari paket Fontsource Metis. SCSS Metis mencari nama `Inter`, sehingga referensi yang diuji bisa jatuh ke font sistem tanpa penghubung ini.
+- Sidebar menambahkan pengelolaan fokus keyboard untuk overlay. Pengelola tema admin menambahkan status ARIA, pemulihan preferensi lama, dan toleransi saat penyimpanan diblokir. Navbar menghubungkan pencarian ke route Lead dan logout ke form POST CSRF.
+- Dashboard menampilkan tiga grafik yang didukung data MARS. Demo asli juga menampilkan grafik kapasitas penyimpanan dan penjualan per lokasi. Alur simulasi dan data contoh Metis tidak dijalankan oleh dashboard MARS.
+- Status kosong, filter, dan jumlah ringkasan mengikuti data yang dikembalikan Laravel. Format angka grafik menggunakan lokal Indonesia. Halaman kesalahan memakai isi lokal dan tujuan navigasi yang tersedia.
+- Vite memisahkan ApexCharts dari entry halaman login. Build melaporkan peringatan ukuran chunk grafik dan paket opsional Fontaine. Kelayakan lisensi ApexCharts untuk produksi belum diverifikasi.
+
+## Verifikasi
+
+- Build Metis asli dengan konfigurasi Vite bawaannya, build produksi MARS, serta kompilasi Blade berhasil.
+- PHPUnit lulus 30 tes dengan 304 asersi.
+- Edge memeriksa template asli, baseline sebelum refaktor, dan hasil refaktor pada 1440 px, 768 px, dan 390 px. Kesembilan render dashboard merespons 200 tanpa error konsol, permintaan aset gagal, atau overflow halaman. Urutan anak shell, kelas navbar dan kartu, serta radius kartu 8 px cocok dengan template.
+- Chromium CDP memverifikasi Inter SemiBold dan Bootstrap Icons pada build MARS. Referensi menunjukkan deklarasi Inter tetapi merender Segoe UI Semibold pada mesin uji karena beda nama keluarga paket font.
+- Uji browser mencakup login, toggle kata sandi, tema, sidebar, dropdown, filter dashboard, tambah/edit/detail/cari lead, penyelesaian tugas, logout, 404, dan 403 oleh pengguna tanpa peran. HTTP 500 diperiksa melalui kernel Laravel dengan mode debug dimatikan. Pengujian operasi data menggunakan SQLite terisolasi.
+
+## Lokasi sumber runtime
+
+Build Laravel menggunakan sumber Metis di resources/metis. Nama file pada tabel di atas merujuk pada distribusi asli.
