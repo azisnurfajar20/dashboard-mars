@@ -64,3 +64,7 @@ if (search) {
 if (document.body.dataset.page === 'dashboard') {
     import('./mars-dashboard.js');
 }
+
+if (document.body.dataset.page?.startsWith('monitoring')) {
+    import('./mars-monitoring.js');
+}

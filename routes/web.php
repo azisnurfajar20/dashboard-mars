@@ -24,6 +24,11 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/marketing-engagement.php';
     require __DIR__.'/marketing-planning.php';
 
+    require __DIR__.'/monitoring-analytics.php';
+    if (is_file(__DIR__.'/monitoring-activities.php')) {
+        require __DIR__.'/monitoring-activities.php';
+    }
+
     require __DIR__.'/admission-applicants.php';
     require __DIR__.'/admission-assessment.php';
     require __DIR__.'/admission-registration.php';

@@ -90,6 +90,38 @@
                         </div>
                     </li>
                 @endcan
+                @can('mars.monitoring')
+                    @php
+                        $monitoringActive = request()->routeIs('monitoring.*');
+                        $monitoringLinks = [
+                            ['monitoring.analytics', 'Analitik Marketing', 'bi-bar-chart-line'],
+                            ['monitoring.activities', 'Laporan Aktivitas', 'bi-clipboard-data'],
+                        ];
+                    @endphp
+                    <li class="nav-item">
+                        <a class="nav-link{{ $monitoringActive ? ' active' : '' }}" href="#monitoring-menu"
+                           role="button" data-bs-toggle="collapse" aria-controls="monitoring-menu"
+                           aria-expanded="{{ $monitoringActive ? 'true' : 'false' }}">
+                            <i class="bi bi-activity" aria-hidden="true"></i>
+                            <span>Monitoring</span>
+                            <i class="bi bi-chevron-down ms-auto" aria-hidden="true"></i>
+                        </a>
+                        <div id="monitoring-menu" class="collapse{{ $monitoringActive ? ' show' : '' }}">
+                            <ul class="nav flex-column nav-submenu">
+                                @foreach ($monitoringLinks as [$section, $label, $icon])
+                                    @if (\Illuminate\Support\Facades\Route::has($section.'.index'))
+                                        <li class="nav-item">
+                                            <a @class(['nav-link', 'active' => request()->routeIs($section.'.*')])
+                                               href="{{ route($section.'.index') }}" @if (request()->routeIs($section.'.index')) aria-current="page" @endif>
+                                                <i class="bi {{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span>
+                                            </a>
+                                        </li>
+                                    @endif
+                                @endforeach
+                            </ul>
+                        </div>
+                    </li>
+                @endcan
                 @if (\Illuminate\Support\Facades\Route::has('actions.index'))
                 @can('mars.actions')
                 <li class="nav-item">

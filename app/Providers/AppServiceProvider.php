@@ -27,6 +27,12 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('mars.leads', $canAccess);
         Gate::define('mars.actions', $canAccess);
+        Gate::define('mars.monitoring', $canAccess);
+        Gate::define('mars.monitoring.export', $canAccess);
+        Gate::define('mars.monitoring.finance', fn (User $user): bool => $user->hasAnyRole(Role::SUPER_ADMIN));
+        Gate::define('mars.monitoring.manage_activities', fn (User $user): bool => $user->hasAnyRole(
+            Role::SUPER_ADMIN, Role::MARKETING_MANAGER, Role::MARKETING_STAFF,
+        ));
         Gate::define('mars.admission', fn (User $user): bool => $user->hasAnyRole(Role::SUPER_ADMIN, 'admission_staff'));
         Gate::define('mars.admission.decide', fn (User $user): bool => $user->hasAnyRole(Role::SUPER_ADMIN));
         Gate::define('mars.admission.finance', fn (User $user): bool => $user->hasAnyRole(Role::SUPER_ADMIN));
