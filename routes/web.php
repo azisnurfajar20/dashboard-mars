@@ -20,6 +20,15 @@ Route::middleware('auth')->group(function () {
         ->middleware('cache.headers:private;no_store')->name('dashboard');
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 
+    require __DIR__.'/marketing-pipeline.php';
+    require __DIR__.'/marketing-engagement.php';
+    require __DIR__.'/marketing-planning.php';
+
+    require __DIR__.'/admission-applicants.php';
+    require __DIR__.'/admission-assessment.php';
+    require __DIR__.'/admission-registration.php';
+    require __DIR__.'/admission-payments.php';
+
     Route::prefix('leads')->name('leads.')->middleware(['can:mars.leads', 'cache.headers:private;no_store'])->group(function () {
         Route::get('/', [LeadController::class, 'index'])->name('index');
         Route::get('/create', [LeadController::class, 'create'])->name('create');

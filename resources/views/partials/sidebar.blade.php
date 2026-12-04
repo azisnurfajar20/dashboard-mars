@@ -22,6 +22,74 @@
                 </li>
                 @endcan
                 @endif
+                @can('mars.leads')
+                    @php
+                        $marketingActive = request()->routeIs('marketing.*', 'leads.*');
+                        $marketingLinks = [
+                            ['marketing.pipeline', 'Pipeline', 'bi-list'],
+                            ['marketing.followups', 'Follow-up Center', 'bi-clock-history'],
+                            ['marketing.calendar', 'Kalender Marketing', 'bi-calendar'],
+                            ['marketing.content', 'Content Planner', 'bi-file-text'],
+                            ['marketing.templates', 'Template Pesan', 'bi-envelope'],
+                        ];
+                    @endphp
+                    <li class="nav-item">
+                        <a class="nav-link{{ $marketingActive ? ' active' : '' }}" href="#marketing-menu"
+                           role="button" data-bs-toggle="collapse" aria-controls="marketing-menu"
+                           aria-expanded="{{ $marketingActive ? 'true' : 'false' }}">
+                            <i class="bi bi-graph-up" aria-hidden="true"></i>
+                            <span>Marketing</span>
+                            <i class="bi bi-chevron-down ms-auto" aria-hidden="true"></i>
+                        </a>
+                        <div id="marketing-menu" class="collapse{{ $marketingActive ? ' show' : '' }}">
+                            <ul class="nav flex-column nav-submenu">
+                                @foreach ($marketingLinks as [$section, $label, $icon])
+                                    <li class="nav-item">
+                                        <a @class(['nav-link', 'active' => request()->routeIs($section.'.*')])
+                                           href="{{ route($section.'.index') }}" @if (request()->routeIs($section.'.index')) aria-current="page" @endif>
+                                            <i class="bi {{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    </li>
+                @endcan
+                @can('mars.admission')
+                    @php
+                        $admissionActive = request()->routeIs('admission.*');
+                        $admissionLinks = [
+                            ['admission.applicants', 'Pendaftar', 'bi-people'],
+                            ['admission.interviews', 'Interview', 'bi-calendar'],
+                            ['admission.selection', 'Hasil Seleksi', 'bi-clipboard'],
+                            ['admission.registrations', 'Registrasi', 'bi-check2-square'],
+                            ['admission.payments', 'Pembayaran', 'bi-currency-dollar'],
+                        ];
+                    @endphp
+                    <li class="nav-item">
+                        <a class="nav-link{{ $admissionActive ? ' active' : '' }}" href="#admission-menu"
+                           role="button" data-bs-toggle="collapse" aria-controls="admission-menu"
+                           aria-expanded="{{ $admissionActive ? 'true' : 'false' }}">
+                            <i class="bi bi-people" aria-hidden="true"></i>
+                            <span>Penerimaan</span>
+                            <i class="bi bi-chevron-down ms-auto" aria-hidden="true"></i>
+                        </a>
+                        <div id="admission-menu" class="collapse{{ $admissionActive ? ' show' : '' }}">
+                            <ul class="nav flex-column nav-submenu">
+                                @foreach ($admissionLinks as [$section, $label, $icon])
+                                    @if (\Illuminate\Support\Facades\Route::has($section.'.index'))
+                                        <li class="nav-item">
+                                            <a @class(['nav-link', 'active' => request()->routeIs($section.'.*')])
+                                               href="{{ route($section.'.index') }}" @if (request()->routeIs($section.'.index')) aria-current="page" @endif>
+                                                <i class="bi {{ $icon }}" aria-hidden="true"></i><span>{{ $label }}</span>
+                                            </a>
+                                        </li>
+                                    @endif
+                                @endforeach
+                            </ul>
+                        </div>
+                    </li>
+                @endcan
                 @if (\Illuminate\Support\Facades\Route::has('actions.index'))
                 @can('mars.actions')
                 <li class="nav-item">

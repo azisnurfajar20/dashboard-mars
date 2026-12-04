@@ -17,7 +17,7 @@
             </select>
         @else
             <input id="lead-{{ $field }}" name="{{ $field }}" type="{{ $type ?? 'text' }}" value="{{ $value }}"
-                   @class(['form-control', 'is-invalid' => $errors->has($field)]) maxlength="{{ $maxLength }}"
+                   @class(['form-control', 'is-invalid' => $errors->has($field)]) maxlength="{{ $maxLength }}" @isset($inputMode) inputmode="{{ $inputMode }}" @endisset
                    @required($required) @error($field) aria-invalid="true" aria-describedby="error-{{ $field }}" @enderror>
         @endif
         @error($field)

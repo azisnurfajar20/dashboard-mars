@@ -1,8 +1,9 @@
 import '@fontsource-variable/inter';
 import '../metis/styles/scss/main.scss';
-import { Dropdown, Tooltip } from 'bootstrap';
+import { Collapse, Dropdown, Tooltip } from 'bootstrap';
 import { SidebarManager } from '../metis/scripts/components/sidebar.js';
 import { initTheme } from './metis-theme.js';
+import './marketing-copy.js';
 
 // Register the original template image for Vite::asset in the Blade navbar.
 import.meta.glob('../metis/assets/images/avatar-placeholder.svg', {
@@ -34,6 +35,7 @@ if (document.getElementById('admin-sidebar')) {
     new MarsSidebar();
 }
 
+document.querySelectorAll('.sidebar-nav .collapse').forEach(element => new Collapse(element, { toggle: false }));
 document.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(element => new Dropdown(element));
 document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(element => new Tooltip(element));
 

@@ -8,48 +8,33 @@ use App\Models\Lead;
 use App\Models\LeadActivity;
 use App\Models\LeadSource;
 use App\Models\Program;
+use App\Models\Role;
 use App\Models\School;
 use App\Policies\MarsAccess;
+use App\Services\LeadDirectory;
 use App\Services\LeadWorkflow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class LeadController extends Controller
 {
-    public function __construct(private MarsAccess $access, private LeadWorkflow $workflow) {}
+    public function __construct(
+        private MarsAccess $access,
+        private LeadWorkflow $workflow,
+        private LeadDirectory $directory,
+    ) {}
 
     public function index(Request $request): View
     {
-        $q = $request->query('q');
-        $period = $request->query('period');
-        $period = is_string($period) && ctype_digit($period) && strlen($period) <= 19 ? $period : null;
-        $priority = $request->query('priority');
-        $priority = in_array($priority, Lead::PRIORITIES, true) ? $priority : null;
-        $query = $this->access->leads($request->user())->select([
-            'id', 'full_name', 'admission_period_id', 'program_id', 'school_id', 'lead_source_id',
-            'assigned_user_id', 'status', 'priority', 'do_not_contact_at', 'created_at',
-        ])->with(['period', 'program', 'school', 'source', 'assignedUser:id,name']);
+        $filters = $this->directory->filters($request);
+        $leads = $this->directory->query($request->user(), $filters)->select([
+            'id', 'full_name', 'admission_period_id', 'program_id', 'lead_source_id', 'assigned_user_id',
+            'status', 'priority', 'last_contact_at', 'next_follow_up_at',
+        ])->with(['period', 'program', 'source', 'assignedUser:id,name'])->paginate(20)->appends($filters);
 
-        if (is_string($q) && trim($q) !== '') {
-            $pattern = strtr(mb_substr(trim($q), 0, 160), ['!' => '!!', '%' => '!%', '_' => '!_']);
-            $query->whereRaw("LOWER(full_name) LIKE ? ESCAPE '!'", ['%'.mb_strtolower($pattern).'%']);
-        }
-        if ($period !== null) {
-            $query->where('admission_period_id', $period);
-        }
-        if ($priority !== null) {
-            $query->where('priority', $priority);
-        }
-
-        return view('leads.index', [
-            'leads' => $query->latest('id')->paginate(20)->appends(array_filter([
-                'q' => is_string($q) ? mb_substr($q, 0, 160) : null,
-                'period' => $period,
-                'priority' => $priority,
-            ], fn ($value) => $value !== null && $value !== '')),
-            'periods' => AdmissionPeriod::query()->orderBy('name')->get(['id', 'code', 'name']),
-        ]);
+        return view('leads.index', compact('leads', 'filters') + $this->directory->options($request->user()));
     }
 
     public function create(): View
@@ -69,9 +54,16 @@ class LeadController extends Controller
         $lead = $this->access->leads($request->user())
             ->with(['period', 'program', 'school', 'source', 'assignedUser:id,name'])->findOrFail($lead);
         $activities = LeadActivity::query()->where('lead_id', $lead->id)->with('actor:id,name')
-            ->latest('occurred_at')->latest('id')->paginate(25);
+            ->latest('occurred_at')->latest('id')->paginate(25)->withQueryString();
+        $statusHistory = DB::table('lead_status_histories as history')->where('lead_id', $lead->id)
+            ->leftJoin('users as actor', 'actor.id', '=', 'history.changed_by')
+            ->select(['history.id', 'history.from_status', 'history.to_status', 'history.reason', 'history.changed_at', 'actor.name as actor'])
+            ->latest('history.changed_at')->latest('history.id')->paginate(15, pageName: 'status_page')->withQueryString();
+        $stages = config('lead-pipeline.stages');
+        $pics = $request->user()->hasAnyRole(Role::SUPER_ADMIN, Role::MARKETING_MANAGER)
+            ? $this->directory->pics()->get() : collect();
 
-        return view('leads.show', compact('lead', 'activities'));
+        return view('leads.show', compact('lead', 'activities', 'statusHistory', 'stages', 'pics'));
     }
 
     public function edit(Request $request, string $lead): View

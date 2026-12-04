@@ -25,6 +25,11 @@ class SaveLeadRequest extends FormRequest
 
     public function rules(): array
     {
+        return self::leadRules();
+    }
+
+    public static function leadRules(): array
+    {
         return [
             'full_name' => ['required', 'string', 'max:160'],
             'admission_period_id' => ['bail', 'required', 'integer', Rule::exists('admission_periods', 'id')],
@@ -34,6 +39,10 @@ class SaveLeadRequest extends FormRequest
             'whatsapp' => ['nullable', 'string', 'max:24', 'regex:/^\+?[0-9][0-9 ().-]*$/D'],
             'email' => ['nullable', 'string', 'max:254', 'email'],
             'domicile' => ['nullable', 'string', 'max:120'],
+            'school_major' => ['nullable', 'string', 'max:120'],
+            'graduation_year' => ['nullable', 'integer', 'between:1900,2200'],
+            'province' => ['nullable', 'string', 'max:120'],
+            'marketing_notes' => ['nullable', 'string', 'max:5000'],
             'priority' => ['sometimes', 'required', Rule::in(Lead::PRIORITIES)],
             'do_not_contact' => ['sometimes', 'boolean'],
         ];
