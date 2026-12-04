@@ -11,17 +11,25 @@ use App\Policies\MarsAccess;
 use App\Support\WhatsApp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class LeadWorkflow
 {
-    public function __construct(private MarsAccess $access) {}
+    public function __construct(private MarsAccess $access, private MarsSettings $settings) {}
 
     public function create(User $actor, array $fields): Lead
     {
         return DB::transaction(function () use ($actor, $fields): Lead {
             $now = now();
             $lead = new Lead($fields);
+            $lead->priority = $fields['priority'] ?? $this->settings->get('marketing.default_lead_priority') ?? 'cold';
+            if (empty($lead->lead_source_id)) {
+                $defaultSourceId = $this->settings->get('marketing.default_lead_source_id');
+                if ($defaultSourceId && DB::table('lead_sources')->where('id', $defaultSourceId)->where('is_active', true)->exists()) {
+                    $lead->lead_source_id = $defaultSourceId;
+                }
+            }
             $lead->assigned_user_id = $actor->getKey();
             $lead->do_not_contact_at = ($fields['do_not_contact'] ?? false) ? $now : null;
             $this->ensureUniqueContact($lead);
@@ -42,7 +50,8 @@ class LeadWorkflow
                 $task->category = 'follow_up';
                 $task->status = 'open';
                 $task->dedupe_key = "lead:{$lead->id}:initial_follow_up";
-                $task->due_at = $now->copy()->addDay();
+                $interval = max(1, min(90, (int) $this->settings->get('marketing.default_follow_up_interval_days')));
+                $task->due_at = $now->copy()->addDays($interval);
                 $task->save();
             }
 
@@ -152,7 +161,7 @@ class LeadWorkflow
 
     public function confirmAdmissionRegistration(User $actor, Lead $lead): Lead
     {
-        \Illuminate\Support\Facades\Gate::forUser($actor)->authorize('mars.admission');
+        Gate::forUser($actor)->authorize('mars.admission');
 
         return $lead->status === 'registered'
             ? $lead

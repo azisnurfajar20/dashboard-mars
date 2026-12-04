@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AdmissionInterview;
 use App\Models\SelectionDecision;
+use App\Models\User;
 use App\Services\AdmissionAssessment;
 use App\Services\AdmissionSpreadsheetExport;
 use App\Services\MarketingWorkspace;
@@ -22,15 +23,15 @@ class SelectionDecisionController extends Controller
     public function index(Request $request)
     {
         $filters = $this->filters($request);
-        $applications = $this->candidates($filters)->paginate(25)->withQueryString();
+        $applications = $this->candidates($filters, $request->user())->paginate(25)->withQueryString();
         $programs = DB::table('programs')->orderBy('name')->pluck('name', 'id');
 
         return view('admission.selection.index', compact('applications', 'filters', 'programs'));
     }
 
-    public function show(int $application)
+    public function show(Request $request, int $application)
     {
-        $entry = $this->assessment->applications()->where('applications.id', $application)->firstOrFail();
+        $entry = $this->assessment->applications($request->user())->where('applications.id', $application)->firstOrFail();
         $interviews = AdmissionInterview::query()->where('application_id', $application)->latest('id')->get();
         $decisions = SelectionDecision::query()->where('application_id', $application)->latest('id')->get();
         $documents = DB::table('application_documents')->where('application_id', $application)->orderBy('kind')->get();
@@ -51,7 +52,10 @@ class SelectionDecisionController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $fields): void {
-            $applications = DB::table('applications')->whereIn('id', $fields['application_ids'])->orderBy('id')->lockForUpdate()->get();
+            $applications = DB::table('applications')->whereIn('id', $fields['application_ids'])
+                ->whereIn('applications.id', $this->assessment->applications($request->user())->select('applications.id'))
+                ->orderBy('id')->lockForUpdate()->get();
+            abort_unless($applications->count() === count($fields['application_ids']), 404);
             foreach ($applications as $app) {
                 $this->requireCandidate($app);
                 $decision = SelectionDecision::query()->create([
@@ -77,7 +81,9 @@ class SelectionDecisionController extends Controller
             if ($applicationIds->unique()->count() !== count($ids)) {
                 throw ValidationException::withMessages(['decision_ids' => 'Pilih satu keputusan per pendaftar.']);
             }
-            $apps = DB::table('applications')->whereIn('id', $applicationIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $visibleIds = $this->assessment->applications($request->user())->whereIn('applications.id', $applicationIds)->pluck('applications.id');
+            abort_unless($visibleIds->unique()->count() === count($ids), 404);
+            $apps = DB::table('applications')->whereIn('id', $visibleIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $drafts = SelectionDecision::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
             foreach ($drafts as $draft) {
                 $this->requireCandidate($apps[$draft->application_id]);
@@ -101,6 +107,7 @@ class SelectionDecisionController extends Controller
 
     public function verifyConditions(Request $request, SelectionDecision $decision)
     {
+        $this->assertDecisionAccess($request, $decision);
         $note = $request->validate(['verification_note' => 'required|string|max:8000'])['verification_note'];
         $this->withApprovedDecision($decision, function (SelectionDecision $current) use ($request, $note): void {
             abort_unless($current->outcome === 'conditionally_accepted' && filled($current->conditions)
@@ -114,6 +121,7 @@ class SelectionDecisionController extends Controller
 
     public function publish(Request $request, SelectionDecision $decision)
     {
+        $this->assertDecisionAccess($request, $decision);
         $fields = $request->validate(['confirm_publish' => 'accepted', 'announcement_number' => 'nullable|string|max:100']);
         $this->withApprovedDecision($decision, function (SelectionDecision $current) use ($request, $fields): void {
             abort_if($current->published_at !== null, 409);
@@ -130,7 +138,7 @@ class SelectionDecisionController extends Controller
             'application_id' => 'nullable|integer|exists:applications,id', 'format' => 'nullable|in:pdf,xlsx',
         ]);
         $id = $filters['application_id'] ?? null;
-        $query = $this->candidates([], published: true)->when($id, fn ($rows) => $rows->where('applications.id', $id));
+        $query = $this->candidates([], $request->user(), published: true)->when($id, fn ($rows) => $rows->where('applications.id', $id));
         if (! $id) {
             $query->whereIn('decision.outcome', ['accepted', 'conditionally_accepted']);
         }
@@ -161,7 +169,7 @@ class SelectionDecisionController extends Controller
 
     public function export(Request $request)
     {
-        $rows = $this->candidates($this->filters($request))->cursor()->map(fn ($row) => [
+        $rows = $this->candidates($this->filters($request), $request->user())->cursor()->map(fn ($row) => [
             $row->registration_number, $row->full_name, $row->program_name, $row->score,
             $row->outcome ?? 'pending', $row->decision_state, $row->approved_at, $row->published_at,
         ]);
@@ -202,7 +210,13 @@ class SelectionDecisionController extends Controller
         ]);
     }
 
-    private function candidates(array $filters, bool $published = false): Builder
+    private function assertDecisionAccess(Request $request, SelectionDecision $decision): void
+    {
+        abort_unless($this->assessment->applications($request->user())
+            ->where('applications.id', $decision->application_id)->exists(), 404);
+    }
+
+    private function candidates(array $filters, User $actor, bool $published = false): Builder
     {
         $latest = DB::table('selection_results')->select('application_id')->selectRaw('MAX(id) as result_id')->groupBy('application_id');
         if ($published) {
@@ -211,7 +225,7 @@ class SelectionDecisionController extends Controller
         $score = DB::table('interviews')->select('score')->whereColumn('application_id', 'applications.id')
             ->where('status', 'completed')->latest('id')->limit(1);
 
-        $rows = $this->assessment->applications()
+        $rows = $this->assessment->applications($actor)
             ->leftJoinSub($latest, 'latest_decision', 'latest_decision.application_id', '=', 'applications.id')
             ->leftJoin('selection_results as decision', 'decision.id', '=', 'latest_decision.result_id')
             ->addSelect('decision.id as decision_id', 'decision.outcome', 'decision.workflow_state as decision_state',

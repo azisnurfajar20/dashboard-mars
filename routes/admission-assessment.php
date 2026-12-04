@@ -5,7 +5,7 @@ use App\Http\Controllers\AdmissionMessageController;
 use App\Http\Controllers\SelectionDecisionController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admission')->name('admission.')->middleware(['can:mars.admission', 'cache.headers:private;no_store'])->group(function () {
+Route::prefix('admission')->name('admission.')->middleware(['can:mars.admission.interviews', 'cache.headers:private;no_store'])->group(function () {
     Route::get('interviews', [AdmissionInterviewController::class, 'index'])->name('interviews.index');
     Route::get('interviews/create', [AdmissionInterviewController::class, 'create'])->name('interviews.create');
     Route::get('interviews/export', [AdmissionInterviewController::class, 'export'])->name('interviews.export');
@@ -14,8 +14,11 @@ Route::prefix('admission')->name('admission.')->middleware(['can:mars.admission'
     Route::match(['get', 'post'], 'interviews/{interview}/message', [AdmissionMessageController::class, 'interview'])->whereNumber('interview')->name('interviews.message');
     Route::patch('interviews/{interview}/schedule', [AdmissionInterviewController::class, 'reschedule'])->whereNumber('interview')->name('interviews.reschedule');
     Route::patch('interviews/{interview}/status', [AdmissionInterviewController::class, 'status'])->whereNumber('interview')->name('interviews.status');
-    Route::post('interviews/{interview}/assessment', [AdmissionInterviewController::class, 'assess'])->whereNumber('interview')->name('interviews.assess');
+    Route::post('interviews/{interview}/assessment', [AdmissionInterviewController::class, 'assess'])
+        ->middleware('can:mars.admission.assessment')->whereNumber('interview')->name('interviews.assess');
+});
 
+Route::prefix('admission')->name('admission.')->middleware(['can:mars.admission.selection', 'cache.headers:private;no_store'])->group(function () {
     Route::get('selection', [SelectionDecisionController::class, 'index'])->name('selection.index');
     Route::get('selection/export', [SelectionDecisionController::class, 'export'])->name('selection.export');
     Route::get('selection/announcement', [SelectionDecisionController::class, 'announcement'])->name('selection.announcement');

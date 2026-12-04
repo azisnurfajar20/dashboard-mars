@@ -314,6 +314,19 @@
   }
 }
 
+// Give adjacent standalone actions breathing room. Bootstrap's .btn-group is
+// intentionally connected, so these views use a flex gap when buttons should
+// remain visually separate.
+:where(.btn, form.d-inline) + :where(.btn, form.d-inline) {
+  margin-inline-start: 0.5rem;
+}
+
+// Flex action rows that already use Bootstrap gap utilities should not receive
+// a second layer of spacing from the standalone adjacency rule above.
+:where(.d-flex[class*="gap-"]) > :where(.btn, form.d-inline) + :where(.btn, form.d-inline) {
+  margin-inline-start: 0;
+}
+
 // Button sizes
 .btn-sm {
   padding: 0.5rem 1rem;

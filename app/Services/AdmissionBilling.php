@@ -113,6 +113,7 @@ class AdmissionBilling
             abort_unless($application, 404);
             if (isset($data['tariff_id'])) {
                 $tariff = AdmissionPaymentPlan::query()->whereNull('registration_id')
+                    ->where('is_active', true)
                     ->where('admission_period_id', $application->admission_period_id)
                     ->where('program_id', $application->program_id)->lockForUpdate()->find($data['tariff_id']);
                 $this->ensure($tariff !== null, 'tariff_id', 'Tarif ini tidak sesuai dengan program dan periode registrasi.');

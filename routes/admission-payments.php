@@ -4,7 +4,7 @@ use App\Http\Controllers\AdmissionPaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admission/payments')->name('admission.payments.')
-    ->middleware(['can:mars.admission', 'cache.headers:private;no_store'])
+    ->middleware(['can:mars.admission.finance', 'cache.headers:private;no_store'])
     ->group(function (): void {
         Route::get('/', [AdmissionPaymentController::class, 'index'])->name('index');
         Route::get('export', [AdmissionPaymentController::class, 'export'])->name('export');
@@ -15,6 +15,7 @@ Route::prefix('admission/payments')->name('admission.payments.')
         Route::middleware('can:mars.admission.finance')->group(function (): void {
             Route::get('tariffs', [AdmissionPaymentController::class, 'tariffs'])->name('tariffs');
             Route::post('tariffs', [AdmissionPaymentController::class, 'storeTariff'])->name('tariffs.store');
+            Route::patch('tariffs/{tariff}/toggle', [AdmissionPaymentController::class, 'toggleTariff'])->whereNumber('tariff')->name('tariffs.toggle');
             Route::get('create', [AdmissionPaymentController::class, 'create'])->name('create');
             Route::post('/', [AdmissionPaymentController::class, 'store'])->name('store');
             Route::get('{plan}/edit', [AdmissionPaymentController::class, 'edit'])->whereNumber('plan')->name('edit');

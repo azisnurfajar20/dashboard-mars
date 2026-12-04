@@ -41,10 +41,27 @@ class AdmissionPaymentsTest extends TestCase
         $this->post(route('admission.payments.store'), $fields)->assertRedirect()->assertSessionHasNoErrors();
         $this->post(route('admission.payments.store'), $fields)->assertSessionHasErrors('registration_id');
         $plan = AdmissionPaymentPlan::sole();
+        $scopeOwner = $this->user('marketing_staff');
+        $leadId = DB::table('applications')->where('id', DB::table('registrations')->where('id', $registration)->value('application_id'))->value('lead_id');
+        DB::table('leads')->where('id', $leadId)->update(['assigned_user_id' => $scopeOwner->id]);
+        $scopedFinance = $this->user('scoped_finance');
+        $scopedFinanceRoleId = DB::table('roles')->where('code', 'scoped_finance')->value('id');
+        DB::table('permission_role')->insert([
+            'role_id' => $scopedFinanceRoleId,
+            'permission_id' => DB::table('permissions')->where('code', 'admission.manage_billing')->value('id'),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->actingAs($scopedFinance)->get(route('admission.payments.index'))->assertOk()->assertDontSee('Biaya Program A');
+        $this->get(route('admission.payments.show', $plan))->assertNotFound();
+        $scopedExport = $this->get(route('admission.payments.export'))->assertOk();
+        $this->assertStringNotContainsString('Biaya Program A', $scopedExport->streamedContent());
         $installment = $plan->installments()->orderBy('sequence')->firstOrFail();
         $this->assertSame('500.02', $installment->amount);
         $this->assertSame('2030-09-01', $installment->due_on->toDateString());
-        $this->actingAs($admission)->get(route('admission.payments.index'))->assertOk()->assertSee('Biaya Program A');
+        $this->actingAs($admission)->get(route('admission.payments.index'))->assertForbidden();
+        $this->get(route('admission.payments.show', $plan))->assertForbidden();
+        $this->get(route('admission.payments.export', ['status' => 'unpaid']))->assertForbidden();
+        $this->actingAs($finance)->get(route('admission.payments.index'))->assertOk()->assertSee('Biaya Program A');
         $this->get(route('admission.payments.show', $plan))->assertOk()->assertSee('Rp1.035,10');
         $csv = $this->get(route('admission.payments.export', ['status' => 'unpaid']))->assertOk()->assertDownload('laporan-pembayaran.csv');
         $this->assertStringContainsString('1035.10', $csv->streamedContent());
@@ -114,9 +131,32 @@ class AdmissionPaymentsTest extends TestCase
         $this->assertDatabaseCount('payment_installments', 2);
     }
 
+    public function test_deactivated_tariff_is_not_available_for_new_invoices(): void
+    {
+        $this->withoutVite()->actingAs($this->user('super_admin'));
+        $registration = $this->registration();
+        $tariffData = [
+            'name' => 'Tarif nonaktif', 'program_id' => DB::table('programs')->value('id'),
+            'admission_period_id' => DB::table('admission_periods')->value('id'), 'tuition_fee' => '1000',
+            'installment_count' => 1,
+        ];
+        $this->post(route('admission.payments.tariffs.store'), $tariffData)->assertRedirect();
+        $tariff = AdmissionPaymentPlan::sole();
+        $this->patch(route('admission.payments.tariffs.toggle', $tariff->id))->assertRedirect();
+        $this->assertDatabaseHas('payment_plans', ['id' => $tariff->id, 'is_active' => false]);
+        $this->get(route('admission.payments.create', ['registration_id' => $registration, 'tariff_id' => $tariff->id]))
+            ->assertOk()->assertDontSee('1000.00');
+        $this->post(route('admission.payments.store'), [
+            'registration_id' => $registration, 'name' => 'Invoice', 'tariff_id' => $tariff->id,
+            'tuition_fee' => '1000', 'installment_count' => 1, 'first_due_on' => '2030-09-01',
+            'payment_deadline' => '2030-10-01',
+        ])->assertSessionHasErrors('tariff_id');
+        $this->assertDatabaseCount('payment_plans', 1);
+    }
+
     private function registration(): int
     {
-        $period = DB::table('admission_periods')->insertGetId(['code' => 'PTEST', 'name' => 'Periode Uji', 'year' => 2030, 'starts_on' => '2030-01-01', 'ends_on' => '2030-12-31']);
+        $period = DB::table('admission_periods')->insertGetId(['code' => 'PTEST', 'name' => 'Periode Uji', 'year' => 2030, 'starts_on' => '2030-01-01', 'ends_on' => '2030-12-31', 'is_active' => true]);
         $program = DB::table('programs')->insertGetId(['code' => 'PROGRAMT', 'name' => 'Program A']);
         $lead = DB::table('leads')->insertGetId(['admission_period_id' => $period, 'full_name' => 'Peserta Uji']);
         $application = DB::table('applications')->insertGetId([
@@ -130,7 +170,8 @@ class AdmissionPaymentsTest extends TestCase
     {
         $user = User::factory()->create();
         $id = DB::table('roles')->where('code', $role)->value('id')
-            ?? DB::table('roles')->insertGetId(['code' => $role, 'name' => $role]);
+            ?? DB::table('roles')->insertGetId(['code' => $role, 'name' => $role,
+                'data_scope' => in_array($role, ['super_admin', 'admission_staff'], true) ? 'all' : 'own']);
         $user->roles()->attach($id);
 
         return $user;

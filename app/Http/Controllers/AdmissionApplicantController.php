@@ -25,11 +25,13 @@ use Illuminate\Validation\ValidationException;
 
 class AdmissionApplicantController extends Controller
 {
+    public function __construct(private MarsAccess $access) {}
+
     public function index(Request $request)
     {
         $filters = $this->filters($request);
         $applicants = $this->search($filters)->paginate(25)->withQueryString();
-        $overview = Application::query()->whereNull('archived_at')->selectRaw('status, count(*) as total')
+        $overview = $this->access->applications($request->user())->whereNull('archived_at')->selectRaw('status, count(*) as total')
             ->groupBy('status')->pluck('total', 'status');
 
         return view('admission.applicants.index', $this->options() + compact('applicants', 'overview', 'filters'));
@@ -38,27 +40,28 @@ class AdmissionApplicantController extends Controller
     public function create(Request $request)
     {
         $input = $request->validate(['lead_id' => 'nullable|integer']);
-        $lead = isset($input['lead_id']) ? Lead::query()->findOrFail($input['lead_id']) : new Lead;
+        $lead = isset($input['lead_id']) ? $this->access->leads($request->user())->findOrFail($input['lead_id']) : new Lead;
 
-        return view('admission.applicants.form', $this->options() + ['lead' => $lead, 'applicant' => new Application]);
+        return view('admission.applicants.form', $this->options(null, $lead) + ['lead' => $lead, 'applicant' => new Application]);
     }
 
     public function store(Request $request, AdmissionApplicantWorkflow $workflow)
     {
         $input = $request->validate(['lead_id' => 'nullable|integer']);
-        $lead = isset($input['lead_id']) ? Lead::query()->findOrFail($input['lead_id']) : null;
+        $lead = isset($input['lead_id']) ? $this->access->leads($request->user())->findOrFail($input['lead_id']) : null;
         $data = $request->validate($this->rules($lead !== null));
+        $data['assigned_user_id'] ??= $request->user()->id;
         $applicant = $workflow->create($request->user(), $data, $lead);
 
         return to_route('admission.applicants.show', $applicant)->with('status', 'Pendaftaran dibuat.');
     }
 
-    public function convert(Request $request, int $lead, MarsAccess $access, AdmissionApplicantWorkflow $workflow)
+    public function convert(Request $request, int $lead, AdmissionApplicantWorkflow $workflow)
     {
         $admission = Gate::allows('mars.admission');
         abort_unless($admission || Gate::allows('mars.leads'), 403);
-        $source = ($admission ? Lead::query() : $access->leads($request->user()))->findOrFail($lead);
-        $data = $request->validate(['program_id' => 'required|integer|exists:programs,id']);
+        $source = $this->access->leads($request->user())->findOrFail($lead);
+        $data = $request->validate(['program_id' => ['required', 'integer', Rule::exists('programs', 'id')->where('is_active', true)]]);
         $record = $workflow->create($request->user(), $data + ['admission_period_id' => $source->admission_period_id], $source);
 
         return $admission
@@ -68,6 +71,7 @@ class AdmissionApplicantController extends Controller
 
     public function show(Application $applicant)
     {
+        $this->assertApplicantAccess($applicant);
         $applicant->load(['lead.school', 'lead.source', 'lead.assignedUser', 'period', 'program', 'assignee', 'documents']);
         $timeline = DB::table('audit_logs')->where('subject_type', Application::class)
             ->where('subject_id', (string) $applicant->id)->latest('occurred_at')->orderByDesc('id')->limit(30)->get();
@@ -80,14 +84,23 @@ class AdmissionApplicantController extends Controller
 
     public function edit(Application $applicant)
     {
+        $this->assertApplicantAccess($applicant);
         abort_if($applicant->archived_at, 409);
 
-        return view('admission.applicants.form', $this->options() + ['applicant' => $applicant, 'lead' => $applicant->lead]);
+        return view('admission.applicants.form', $this->options($applicant, $applicant->lead) + ['applicant' => $applicant, 'lead' => $applicant->lead]);
     }
 
     public function update(Request $request, Application $applicant, AdmissionApplicantWorkflow $workflow)
     {
-        $validated = $request->validate(Arr::except($this->rules(), ['program_id', 'admission_period_id']));
+        $this->assertApplicantAccess($applicant);
+        $rules = Arr::except($this->rules(), ['program_id', 'admission_period_id']);
+        foreach (['school_id' => $applicant->lead?->school_id, 'lead_source_id' => $applicant->lead?->lead_source_id] as $field => $current) {
+            if ($current !== null && (string) $request->input($field) === (string) $current) {
+                $table = $field === 'school_id' ? 'schools' : 'lead_sources';
+                $rules[$field] = ['nullable', 'integer', Rule::exists($table, 'id')];
+            }
+        }
+        $validated = $request->validate($rules);
         $workflow->update($applicant, $request->user(), $validated);
 
         return to_route('admission.applicants.show', $applicant)->with('status', 'Pendaftaran diperbarui.');
@@ -95,6 +108,7 @@ class AdmissionApplicantController extends Controller
 
     public function review(Request $request, Application $applicant, AdmissionApplicantWorkflow $workflow)
     {
+        $this->assertApplicantAccess($applicant);
         $data = $request->validate(['action' => 'required|in:review,verify,withdraw']);
         DB::transaction(fn () => $workflow->review(Application::query()->lockForUpdate()->findOrFail($applicant->id), $request->user(), $data['action']), 3);
 
@@ -105,7 +119,8 @@ class AdmissionApplicantController extends Controller
     {
         $data = $request->validate(['applicants' => 'required|array|min:1|max:50', 'applicants.*' => 'required|integer|distinct']);
         DB::transaction(function () use ($request, $data, $workflow): void {
-            $records = Application::query()->whereKey($data['applicants'])->orderBy('id')->lockForUpdate()->get();
+            $records = $this->access->applications($request->user())->whereKey($data['applicants'])
+                ->orderBy('id')->lockForUpdate()->get();
             abort_unless($records->count() === count($data['applicants']), 404);
             foreach ($records as $record) {
                 $workflow->review($record, $request->user(), 'review');
@@ -117,6 +132,7 @@ class AdmissionApplicantController extends Controller
 
     public function destroy(Request $request, Application $applicant, MarketingWorkspace $audit)
     {
+        $this->assertApplicantAccess($applicant);
         DB::transaction(function () use ($request, $applicant, $audit): void {
             $record = Application::query()->lockForUpdate()->findOrFail($applicant->id);
             abort_if(DB::table('registrations')->where('application_id', $record->id)->exists()
@@ -163,6 +179,7 @@ class AdmissionApplicantController extends Controller
             foreach ($rows as $line => $row) {
                 try {
                     $data = Validator::make($row, $this->rules())->validate();
+                    $data['assigned_user_id'] ??= $request->user()->id;
                     $workflow->create($request->user(), $data);
                 } catch (ValidationException $error) {
                     throw ValidationException::withMessages(['spreadsheet' => 'Baris '.$line.': '.$error->validator->errors()->first()]);
@@ -186,7 +203,7 @@ class AdmissionApplicantController extends Controller
     {
         $term = $filters['q'] ?? null;
 
-        return Application::query()->with(['lead', 'program', 'period', 'assignee'])
+        return $this->access->applications(request()->user())->with(['lead', 'program', 'period', 'assignee'])
             ->when(($filters['archived'] ?? '0') === '1', fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
             ->when($term, fn ($query) => $query->where(fn ($match) => $match->whereLike('registration_number', '%'.$term.'%')
                 ->orWhereHas('lead', fn ($lead) => $lead->whereLike('full_name', '%'.$term.'%'))))
@@ -201,7 +218,8 @@ class AdmissionApplicantController extends Controller
     private function rules(bool $converting = false): array
     {
         $shared = [
-            'program_id' => 'required|integer|exists:programs,id', 'admission_period_id' => 'required|integer|exists:admission_periods,id',
+            'program_id' => ['required', 'integer', Rule::exists('programs', 'id')->where('is_active', true)],
+            'admission_period_id' => ['required', 'integer', Rule::exists('admission_periods', 'id')->where('is_active', true)],
             'assigned_user_id' => ['nullable', 'integer', Rule::in($this->assignees()->pluck('id')->all())],
             'birth_place' => 'nullable|string|max:120', 'birth_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
             'address' => 'nullable|string|max:4000', 'guardian_name' => 'nullable|string|max:160',
@@ -213,26 +231,42 @@ class AdmissionApplicantController extends Controller
         return $converting ? $shared : $shared + [
             'full_name' => 'required|string|max:160', 'gender' => 'nullable|string|max:16',
             'email' => 'nullable|email|max:254', 'whatsapp' => 'nullable|string|max:24',
-            'school_id' => 'nullable|integer|exists:schools,id', 'school_major' => 'nullable|string|max:120',
+            'school_id' => ['nullable', 'integer', Rule::exists('schools', 'id')->where('is_active', true)], 'school_major' => 'nullable|string|max:120',
             'graduation_year' => 'nullable|integer|min:1900|max:2200', 'domicile' => 'nullable|string|max:120',
-            'province' => 'nullable|string|max:120', 'lead_source_id' => 'nullable|integer|exists:lead_sources,id',
+            'province' => 'nullable|string|max:120', 'lead_source_id' => ['nullable', 'integer', Rule::exists('lead_sources', 'id')->where('is_active', true)],
         ];
     }
 
     private function assignees(): Builder
     {
-        return User::query()->whereHas('roles', fn ($role) => $role->whereIn('code', [
+        $query = User::query()->whereHas('roles', fn ($role) => $role->whereIn('code', [
             'super_admin', 'admission_staff', 'marketing_manager', 'marketing_staff',
         ]));
+        $scope = $this->access->scopedUserIds(request()->user());
+
+        return $scope === null ? $query : $query->whereIn('users.id', $scope);
     }
 
-    private function options(): array
+    private function assertApplicantAccess(Application $applicant): void
+    {
+        abort_unless($this->access->applications(request()->user())->whereKey($applicant->id)->exists(), 404);
+    }
+
+    private function options(?Application $editing = null, ?Lead $sourceLead = null): array
     {
         return [
-            'programs' => Program::query()->orderBy('name')->pluck('name', 'id'),
-            'periods' => AdmissionPeriod::query()->orderBy('name')->pluck('name', 'id'),
-            'schools' => School::query()->orderBy('name')->pluck('name', 'id'),
-            'sources' => LeadSource::query()->orderBy('name')->pluck('name', 'id'),
+            'programs' => Program::query()->where('is_active', true)
+                ->when($editing?->program_id, fn ($query) => $query->orWhereKey($editing->program_id))
+                ->orderBy('name')->pluck('name', 'id'),
+            'periods' => AdmissionPeriod::query()->where('is_active', true)
+                ->when($editing?->admission_period_id, fn ($query) => $query->orWhereKey($editing->admission_period_id))
+                ->orderBy('name')->pluck('name', 'id'),
+            'schools' => School::query()->where('is_active', true)
+                ->when($sourceLead?->school_id, fn ($query) => $query->orWhereKey($sourceLead->school_id))
+                ->orderBy('name')->pluck('name', 'id'),
+            'sources' => LeadSource::query()->where('is_active', true)
+                ->when($sourceLead?->lead_source_id, fn ($query) => $query->orWhereKey($sourceLead->lead_source_id))
+                ->orderBy('name')->pluck('name', 'id'),
             'assignees' => $this->assignees()->orderBy('name')->pluck('name', 'id'),
         ];
     }

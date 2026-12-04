@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AdmissionInterview;
 use App\Models\User;
+use App\Policies\MarsAccess;
 use App\Services\AdmissionAssessment;
 use App\Services\MarketingWorkspace;
 use Carbon\CarbonImmutable;
@@ -16,12 +17,12 @@ use Illuminate\Validation\ValidationException;
 
 class AdmissionInterviewController extends Controller
 {
-    public function __construct(private AdmissionAssessment $assessment, private MarketingWorkspace $workspace) {}
+    public function __construct(private AdmissionAssessment $assessment, private MarketingWorkspace $workspace, private MarsAccess $access) {}
 
     public function index(Request $request)
     {
         $filters = $this->filters($request);
-        $rows = $this->listing($filters);
+        $rows = $this->listing($filters, $request->user());
         $calendar = ($filters['view'] ?? 'list') === 'calendar';
         $entries = $calendar ? $rows->get() : $rows->paginate(25)->withQueryString();
         $days = [];
@@ -41,7 +42,7 @@ class AdmissionInterviewController extends Controller
 
     public function export(Request $request)
     {
-        $rows = $this->listing($this->filters($request))->cursor()->map(fn (AdmissionInterview $entry) => [
+        $rows = $this->listing($this->filters($request), $request->user())->cursor()->map(fn (AdmissionInterview $entry) => [
             $entry->registration_number, $entry->full_name, $entry->program_name,
             $entry->starts_at?->setTimezone(MarketingWorkspace::TIMEZONE)->format('d/m/Y H:i'),
             $entry->interviewer_name, $entry->status, $entry->score, $entry->recommendation,
@@ -53,7 +54,7 @@ class AdmissionInterviewController extends Controller
     public function create(Request $request)
     {
         $selected = $request->validate(['application_id' => 'nullable|integer|exists:applications,id'])['application_id'] ?? null;
-        $apps = $this->assessment->applications()->where(function ($query) {
+        $apps = $this->assessment->applications($request->user())->where(function ($query) {
             $query->whereIn('applications.status', ['verified', 'interview_scheduled', 'selection_process'])
                 ->orWhere(fn ($legacy) => $legacy->where('applications.status', 'submitted')->whereNotNull('verified_at'));
         })->orderBy('leads.full_name')->get();
@@ -69,7 +70,10 @@ class AdmissionInterviewController extends Controller
             User::query()->lockForUpdate()->findOrFail($fields['interviewer_id']);
             $this->assertAvailability($fields);
             $ids = $fields['application_ids'];
-            $apps = DB::table('applications')->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            $apps = DB::table('applications')->whereIn('id', $ids)
+                ->whereIn('applications.id', $this->access->applications($request->user())->select('applications.id'))
+                ->orderBy('id')->lockForUpdate()->get();
+            abort_unless($apps->count() === count($ids), 404);
             $group = count($ids) > 1 ? (string) Str::uuid() : null;
             $entries = [];
 
@@ -94,7 +98,7 @@ class AdmissionInterviewController extends Controller
 
     public function show(AdmissionInterview $interview)
     {
-        $application = $this->assessment->applications()->where('applications.id', $interview->application_id)->firstOrFail();
+        $application = $this->assessment->applications(request()->user())->where('applications.id', $interview->application_id)->firstOrFail();
         $history = DB::table('audit_logs')->leftJoin('users', 'users.id', '=', 'audit_logs.actor_id')
             ->where('subject_type', AdmissionInterview::class)->where('subject_id', (string) $interview->id)
             ->latest('audit_logs.id')->get(['audit_logs.*', 'users.name as actor_name']);
@@ -108,6 +112,7 @@ class AdmissionInterviewController extends Controller
 
     public function reschedule(Request $request, AdmissionInterview $interview)
     {
+        $this->assertInterviewAccess($request, $interview);
         $fields = $this->scheduleFields($request);
         DB::transaction(function () use ($request, $interview, $fields): void {
             // Lock both interviewers in ID order to synchronize schedule changes.
@@ -131,6 +136,7 @@ class AdmissionInterviewController extends Controller
 
     public function status(Request $request, AdmissionInterview $interview)
     {
+        $this->assertInterviewAccess($request, $interview);
         $fields = $request->validate([
             'status' => 'required|in:in_progress,no_show,cancelled',
             'reason' => 'nullable|string|max:2000',
@@ -156,6 +162,7 @@ class AdmissionInterviewController extends Controller
 
     public function assess(Request $request, AdmissionInterview $interview)
     {
+        $this->assertInterviewAccess($request, $interview);
         $program = DB::table('applications')->join('programs', 'programs.id', '=', 'applications.program_id')
             ->where('applications.id', $interview->application_id)->value('programs.code');
         $criteria = $this->criteria($program);
@@ -270,9 +277,10 @@ class AdmissionInterviewController extends Controller
         ]);
     }
 
-    private function listing(array $filters): Builder
+    private function listing(array $filters, User $actor): Builder
     {
         $query = AdmissionInterview::query()->join('applications', 'applications.id', '=', 'interviews.application_id')
+            ->whereIn('applications.id', $this->access->applications($actor)->select('applications.id'))
             ->whereNull('applications.archived_at')->join('leads', 'leads.id', '=', 'applications.lead_id')->join('programs', 'programs.id', '=', 'applications.program_id')
             ->leftJoin('users', 'users.id', '=', 'interviews.interviewer_id')
             ->select('interviews.*', 'applications.registration_number', 'leads.full_name', 'programs.name as program_name', 'users.name as interviewer_name')
@@ -289,5 +297,10 @@ class AdmissionInterviewController extends Controller
         }
 
         return $query->orderBy('starts_at')->orderBy('interviews.id');
+    }
+
+    private function assertInterviewAccess(Request $request, AdmissionInterview $interview): void
+    {
+        abort_unless($this->access->applications($request->user())->whereKey($interview->application_id)->exists(), 404);
     }
 }

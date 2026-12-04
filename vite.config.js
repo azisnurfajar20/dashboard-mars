@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/js/mars.js',
                 'resources/css/mars.scss',
+                'resources/css/auth-intro.scss',
                 'resources/metis/scripts/auth.js',
             ],
             refresh: true,

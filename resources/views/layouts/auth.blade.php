@@ -4,9 +4,15 @@
 
 @section('assets')
     @vite('resources/metis/scripts/auth.js')
+    @vite('resources/css/auth-intro.scss')
 @endsection
 
 @section('body')
+    <div class="login-intro" data-login-intro aria-hidden="true">
+        <span class="login-intro-mark">
+            <img class="login-intro-logo" src="{{ asset('images/mars-intro-logo.png') }}" alt="">
+        </span>
+    </div>
     <div class="auth-layout">
         <main class="auth-main">
             <div class="auth-topbar">
@@ -26,14 +32,19 @@
             <p class="auth-legal">Akses terbatas untuk pengguna yang memiliki akun MARS.</p>
         </main>
 
-        <aside class="auth-aside" aria-label="Tentang MARS">
-            <div class="auth-aside-inner">
-                <p class="auth-quote">Ruang kerja rekrutmen MARS</p>
-                <ul class="auth-points">
-                    <li><i class="bi bi-check" aria-hidden="true"></i><span>Kelola data calon mahasiswa di Daftar Lead.</span></li>
-                    <li><i class="bi bi-check" aria-hidden="true"></i><span>Pantau tugas tindak lanjut di Pusat Tindakan.</span></li>
-                </ul>
+        <aside class="auth-aside" aria-labelledby="auth-hero-heading">
+            <img class="auth-aside-image" src="{{ asset('images/img-login.jpg') }}" alt="">
+            <div class="auth-aside-shade" aria-hidden="true"></div>
+            <div class="auth-aside-content">
+                <p class="auth-hero-eyebrow"><span class="auth-hero-mark" aria-hidden="true"></span>MARS — Marketing &amp; Admission Management System</p>
+                <h2 class="auth-hero-title" id="auth-hero-heading">
+                    <span>Satu sistem.</span>
+                    <span>Lebih banyak <em>peluang.</em></span>
+                    <span>Lebih jauh melangkah.</span>
+                </h2>
+                <p class="auth-hero-description">Menghubungkan setiap proses marketing, penerimaan, dan monitoring dalam satu ruang kerja yang terintegrasi.</p>
             </div>
+            <div class="auth-hero-footer"><span aria-hidden="true"></span><p>Connected. Efficient. Integrated.</p></div>
         </aside>
     </div>
 @endsection

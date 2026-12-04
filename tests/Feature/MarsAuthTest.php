@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\Console\Command\Command;
 use Tests\TestCase;
@@ -81,6 +82,9 @@ class MarsAuthTest extends TestCase
             ->assertSessionMissing('_old_input.password');
 
         $this->assertGuest();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.login_failed', 'subject_type' => 'session']);
+        $failedLog = DB::table('audit_logs')->where('action', 'auth.login_failed')->first();
+        $this->assertStringNotContainsString('incorrect-password', $failedLog->metadata);
     }
 
     public function test_login_is_throttled_after_five_failures_for_a_minute(): void
@@ -102,6 +106,7 @@ class MarsAuthTest extends TestCase
         $this->travel(61)->seconds();
 
         $this->post(route('login.store'), $credentials)->assertRedirectToRoute('dashboard');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.login', 'subject_id' => (string) $user->id]);
         $this->assertAuthenticatedAs($user);
     }
 
@@ -115,6 +120,7 @@ class MarsAuthTest extends TestCase
         $originalToken = session()->token();
 
         $this->post(route('logout'))->assertRedirectToRoute('login')->assertSessionMissing('private');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'auth.logout', 'subject_id' => (string) $user->id]);
 
         $this->assertGuest();
         $this->assertNotSame($originalSessionId, session()->getId());

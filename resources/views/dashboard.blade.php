@@ -66,7 +66,7 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h2 class="h5 card-title mb-0">Ringkasan lead · 7 hari terakhir</h2>
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Rentang filter lead">
+                    <div class="d-flex flex-wrap gap-2 btn-group-sm" role="group" aria-label="Rentang filter lead">
                         @foreach ([7 => '7H', 30 => '30H', 90 => '90H', 'all' => 'Semua'] as $range => $label)
                             <a class="btn btn-outline-primary{{ (string) $filters['range'] === (string) $range ? ' active' : '' }}"
                                href="{{ route('dashboard', array_filter(array_replace($filters, ['range' => $range]), fn ($value) => $value !== '')) }}"

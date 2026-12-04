@@ -17,8 +17,24 @@
         <div class="col-12 col-lg-8"><label class="form-label" for="activity-title">Judul aktivitas <span class="text-danger" aria-hidden="true">*</span></label><input class="form-control" id="activity-title" name="title" value="{{ old('title', $activity?->title) }}" maxlength="180" required></div>
         <div class="col-12 col-sm-6 col-lg-4"><label class="form-label" for="activity-category">Jenis aktivitas <span class="text-danger" aria-hidden="true">*</span></label><select class="form-select" id="activity-category" name="category" required><option value="">Pilih jenis</option>@foreach (($options['types'] ?? []) as $value => $label)<option value="{{ $value }}" @selected(old('category', $activity?->category) === $value)>{{ $label }}</option>@endforeach</select></div>
         <div class="col-12 col-sm-6 col-lg-4"><label class="form-label" for="activity-occurred-at">Tanggal dan waktu (WIB) <span class="text-danger" aria-hidden="true">*</span></label><input class="form-control" type="datetime-local" id="activity-occurred-at" name="occurred_at" value="{{ $occurredValue }}" required></div>
-        <div class="col-12 col-sm-6 col-lg-4"><label class="form-label" for="activity-pic">Marketing PIC</label><select class="form-select" id="activity-pic" name="assigned_user_id"><option value="">Belum ditentukan</option>@foreach (($options['users'] ?? []) as $user)<option value="{{ $user->id }}" @selected((string) old('assigned_user_id', $activity?->assigned_user_id ?? auth()->id()) === (string) $user->id)>{{ $user->name }}</option>@endforeach</select></div>
-        <div class="col-12 col-sm-6 col-lg-4"><label class="form-label" for="activity-school">Sekolah</label><select class="form-select" id="activity-school" name="school_id"><option value="">Tidak terkait sekolah</option>@foreach (($options['schools'] ?? []) as $school)<option value="{{ $school->id }}" @selected((string) old('school_id', $activity?->school_id) === (string) $school->id)>{{ $school->name }}</option>@endforeach</select></div>
+        <div class="col-12 col-sm-6 col-lg-4">
+            <label class="form-label" for="activity-pic">Marketing PIC</label>
+            <select class="form-select" id="activity-pic" name="assigned_user_id">
+                <option value="">Belum ditentukan</option>
+                @foreach (($options['users'] ?? []) as $id => $name)
+                    <option value="{{ $id }}" @selected((string) old('assigned_user_id', $activity?->assigned_user_id ?? auth()->id()) === (string) $id)>{{ $name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-4">
+            <label class="form-label" for="activity-school">Sekolah</label>
+            <select class="form-select" id="activity-school" name="school_id">
+                <option value="">Tidak terkait sekolah</option>
+                @foreach (($options['schools'] ?? []) as $id => $name)
+                    <option value="{{ $id }}" @selected((string) old('school_id', $activity?->school_id) === (string) $id)>{{ $name }}</option>
+                @endforeach
+            </select>
+        </div>
         <div class="col-12"><label class="form-label" for="activity-description">Deskripsi</label><textarea class="form-control" id="activity-description" name="description" rows="3" maxlength="4000">{{ old('description', $activity?->description) }}</textarea></div>
         <div class="col-12 col-md-6"><label class="form-label" for="activity-audience">Target audiens</label><input class="form-control" id="activity-audience" name="target_audience" value="{{ old('target_audience', $activity?->target_audience) }}" maxlength="180"></div>
         <div class="col-12 col-md-6"><label class="form-label" for="activity-participants">Jumlah peserta</label><input class="form-control" type="number" min="0" step="1" id="activity-participants" name="participant_count" value="{{ old('participant_count', $activity?->participant_count) }}"></div>

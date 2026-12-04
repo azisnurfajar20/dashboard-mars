@@ -14,7 +14,7 @@
     <div class="d-flex flex-wrap gap-2">
         @if ($canCreateActivity ?? false)<a class="btn btn-primary" href="{{ route('monitoring.activities.create') }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Catat aktivitas</a>@endif
         @if ($canExportActivities ?? false)
-            <div class="btn-group" role="group" aria-label="Ekspor laporan aktivitas">
+            <div class="d-flex flex-wrap gap-2" role="group" aria-label="Ekspor laporan aktivitas">
                 @foreach (['csv' => 'CSV', 'xlsx' => 'Excel', 'pdf' => 'PDF'] as $format => $label)
                     <a class="btn btn-outline-secondary" href="{{ route('monitoring.activities.export', array_merge(request()->query(), ['format' => $format])) }}">{{ $label }}</a>
                 @endforeach
@@ -35,7 +35,15 @@
         <input type="hidden" name="report" value="{{ $filters['report'] ?? '' }}">
         <div class="col-12 col-sm-6 col-xl-2"><label class="form-label" for="activity-query">Cari aktivitas</label><input class="form-control" id="activity-query" type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="120" placeholder="Judul, PIC, sekolah..."></div>
         @foreach (['pic' => 'Marketing PIC', 'school' => 'Sekolah', 'program' => 'Program', 'type' => 'Jenis aktivitas', 'status' => 'Status'] as $key => $label)
-            <div class="col-12 col-sm-6 col-xl-2"><label class="form-label" for="activity-{{ $key }}">{{ $label }}</label><select class="form-select" id="activity-{{ $key }}" name="{{ $key }}"><option value="">Semua</option>@foreach (($options[$optionKeys[$key]] ?? []) as $value => $optionLabel)<option value="{{ $value }}" @selected((string) ($filters[$key] ?? '') === (string) $value)>{{ $optionLabel }}</option>@endforeach</select></div>
+            <div class="col-12 col-sm-6 col-xl-2">
+                <label class="form-label" for="activity-{{ $key }}">{{ $label }}</label>
+                <select class="form-select" id="activity-{{ $key }}" name="{{ $key }}">
+                    <option value="">Semua</option>
+                    @foreach (($options[$optionKeys[$key]] ?? []) as $value => $optionLabel)
+                        <option value="{{ $value }}" @selected((string) ($filters[$key] ?? '') === (string) $value)>{{ $optionLabel }}</option>
+                    @endforeach
+                </select>
+            </div>
         @endforeach
         <div class="col-auto"><button class="btn btn-primary" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Terapkan</button></div><div class="col-auto"><a class="btn btn-outline-secondary" href="{{ route('monitoring.activities.index') }}">Reset</a></div>
     </form>
@@ -72,6 +80,7 @@
         <div class="table-responsive"><table class="table table-hover align-middle mb-0"><caption class="visually-hidden">Daftar aktivitas MARS berdasarkan filter</caption>
             <thead><tr><th scope="col">Tanggal & waktu</th><th scope="col">Aktivitas</th><th scope="col">Jenis / sumber</th><th scope="col">PIC</th><th scope="col">Sekolah / wilayah</th><th scope="col">Status</th><th scope="col">Hasil</th><th scope="col"><span class="visually-hidden">Tindakan</span></th></tr></thead><tbody>
             @foreach ($activities as $activity)
+                @php $activity = (array) $activity; @endphp
                 @php $status = $activity['status'] ?? 'planned'; @endphp
                 <tr>
                     <td class="text-nowrap">{{ \Carbon\CarbonImmutable::parse($activity['occurred_at'])->setTimezone('Asia/Jakarta')->format('d/m/Y H:i') }}</td>

@@ -7,6 +7,7 @@ use App\Models\MessageTemplate;
 use App\Models\SelectionDecision;
 use App\Services\AdmissionAssessment;
 use App\Services\MarketingWorkspace;
+use App\Services\MarsSettings;
 use App\Support\MessageText;
 use App\Support\WhatsApp;
 use Carbon\CarbonImmutable;
@@ -37,7 +38,7 @@ class AdmissionMessageController extends Controller
 
     private function handle(Request $request, int $id, string $category, CarbonImmutable $time, string $actionUrl, string $backUrl)
     {
-        $application = $this->assessment->applications()->where('applications.id', $id)->firstOrFail();
+        $application = $this->assessment->applications($request->user())->where('applications.id', $id)->firstOrFail();
         abort_if($application->do_not_contact_at !== null, 409, 'Kontak pendaftar ini dinonaktifkan.');
         $filters = $request->validate([
             'template' => 'nullable|integer|min:1',
@@ -56,8 +57,9 @@ class AdmissionMessageController extends Controller
                 'nama' => $application->full_name, 'asal_sekolah' => $application->school_name,
                 'nama_marketing' => $marketing ?? $request->user()->name, 'program' => $application->program_name,
                 'tanggal' => $local->format('Y-m-d'), 'jam' => $local->format('H:i'),
-                'link_pendaftaran' => config('mars-engagement.registration_url'),
-                'link_grup' => config('mars-engagement.group_url'), 'nama_lembaga' => config('mars-engagement.institution_name'),
+                'link_pendaftaran' => app(MarsSettings::class)->get('marketing.registration_url') ?: config('mars-engagement.registration_url'),
+                'link_grup' => app(MarsSettings::class)->get('marketing.group_url') ?: config('mars-engagement.group_url'),
+                'nama_lembaga' => app(MarsSettings::class)->get('general.organization_name') ?: config('mars-engagement.institution_name'),
             ]);
         }
 

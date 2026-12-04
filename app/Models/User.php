@@ -11,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable([
+    'name', 'email', 'password', 'username', 'phone', 'profile_photo_path', 'job_title', 'division', 'team', 'region',
+    'account_status', 'joined_at', 'last_login_at',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -29,6 +32,17 @@ class User extends Authenticatable
             && $this->roles()->whereIn('roles.code', $codes)->exists();
     }
 
+    public function hasAnyPermission(string ...$codes): bool
+    {
+        return $this->exists && $this->roles()->whereHas('permissions', fn ($query) => $query
+            ->whereIn('permissions.code', $codes))->exists();
+    }
+
+    public function hasConfiguredPermissions(): bool
+    {
+        return $this->exists && $this->roles()->whereHas('permissions')->exists();
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -39,6 +53,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'joined_at' => 'date',
+            'last_login_at' => 'datetime',
         ];
     }
 }

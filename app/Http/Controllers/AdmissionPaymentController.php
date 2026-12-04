@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\AdmissionPayment;
 use App\Models\AdmissionPaymentPlan;
+use App\Policies\MarsAccess;
 use App\Services\AdmissionBilling;
+use App\Services\MarketingWorkspace;
 use App\Support\WhatsApp;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class AdmissionPaymentController extends Controller
 {
-    public function __construct(private AdmissionBilling $billing) {}
+    public function __construct(private AdmissionBilling $billing, private MarsAccess $access) {}
 
     public function index(Request $request)
     {
@@ -58,7 +60,14 @@ class AdmissionPaymentController extends Controller
         $recent = AdmissionPayment::query()
             ->join('payment_installments', 'payment_installments.id', '=', 'payments.payment_installment_id')
             ->join('payment_plans', 'payment_plans.id', '=', 'payment_installments.payment_plan_id')
+            ->join('registrations', 'registrations.id', '=', 'payment_plans.registration_id')
+            ->join('applications', 'applications.id', '=', 'registrations.application_id')
+            ->join('leads', 'leads.id', '=', 'applications.lead_id')
             ->whereNotNull('payment_plans.registration_id')
+            ->when(($assignees = $this->access->scopedUserIds($request->user())) !== null,
+                fn ($query) => $query->where(fn ($scope) => $scope
+                    ->whereIn('applications.assigned_user_id', $assignees)
+                    ->orWhereIn('leads.assigned_user_id', $assignees)))
             ->latest('payments.received_at')->orderByDesc('payments.id')
             ->limit(5)->get(['payments.*', 'payment_plans.id as plan_id']);
 
@@ -95,7 +104,7 @@ class AdmissionPaymentController extends Controller
             ->whereNotExists(fn ($plans) => $plans->selectRaw('1')->from('payment_plans')
                 ->whereColumn('payment_plans.registration_id', 'registrations.id'))
             ->orderBy('leads.full_name')->get(['registrations.id', 'leads.full_name', 'programs.name as program_name']);
-        $tariffs = $this->tariffQuery()->orderBy('payment_plans.name')->get();
+        $tariffs = $this->tariffQuery()->where('payment_plans.is_active', true)->orderBy('payment_plans.name')->get();
         $tariff = isset($query['tariff_id']) ? $tariffs->firstWhere('id', (int) $query['tariff_id']) : null;
 
         return view('admission.payments.form', [
@@ -259,31 +268,41 @@ class AdmissionPaymentController extends Controller
 
     private function registrations()
     {
-        return DB::table('registrations')->join('applications', 'applications.id', '=', 'registrations.application_id')
+        $query = DB::table('registrations')->join('applications', 'applications.id', '=', 'registrations.application_id')
             ->join('leads', 'leads.id', '=', 'applications.lead_id')->join('programs', 'programs.id', '=', 'applications.program_id');
+        $assignees = $this->access->scopedUserIds(request()->user());
+
+        return $assignees === null ? $query : $query->where(fn ($scope) => $scope
+            ->whereIn('applications.assigned_user_id', $assignees)
+            ->orWhereIn('leads.assigned_user_id', $assignees));
     }
 
     private function plans()
     {
-        return AdmissionPaymentPlan::query()
+        $query = AdmissionPaymentPlan::query()
             ->join('registrations', 'registrations.id', '=', 'payment_plans.registration_id')
             ->join('applications', 'applications.id', '=', 'registrations.application_id')
             ->join('leads', 'leads.id', '=', 'applications.lead_id')->join('programs', 'programs.id', '=', 'payment_plans.program_id')
             ->leftJoin('admission_batches', 'admission_batches.id', '=', 'registrations.admission_batch_id')
             ->select('payment_plans.*', 'leads.full_name as participant', 'leads.whatsapp', 'leads.do_not_contact_at',
                 'programs.name as program_name', 'registrations.id as linked_registration_id', 'admission_batches.name as batch_name');
+        $assignees = $this->access->scopedUserIds(request()->user());
+
+        return $assignees === null ? $query : $query->where(fn ($scope) => $scope
+            ->whereIn('applications.assigned_user_id', $assignees)
+            ->orWhereIn('leads.assigned_user_id', $assignees));
     }
 
     private function find(int $id): AdmissionPaymentPlan
     {
-        return AdmissionPaymentPlan::query()->whereNotNull('registration_id')->findOrFail($id);
+        return $this->plans()->where('payment_plans.id', $id)->firstOrFail();
     }
 
     public function tariffs()
     {
         $plans = $this->tariffQuery()->orderBy('payment_plans.name')->paginate(20);
-        $programs = DB::table('programs')->orderBy('name')->pluck('name', 'id');
-        $periods = DB::table('admission_periods')->orderByDesc('year')->pluck('name', 'id');
+        $programs = DB::table('programs')->where('is_active', true)->orderBy('name')->pluck('name', 'id');
+        $periods = DB::table('admission_periods')->where('is_active', true)->orderByDesc('year')->pluck('name', 'id');
 
         return view('admission.payments.tariffs', compact('plans', 'programs', 'periods'));
     }
@@ -291,8 +310,9 @@ class AdmissionPaymentController extends Controller
     public function storeTariff(Request $request)
     {
         $rules = [
-            'name' => 'required|string|max:120', 'program_id' => 'required|integer|exists:programs,id',
-            'admission_period_id' => 'required|integer|exists:admission_periods,id',
+            'name' => 'required|string|max:120',
+            'program_id' => ['required', 'integer', Rule::exists('programs', 'id')->where('is_active', true)],
+            'admission_period_id' => ['required', 'integer', Rule::exists('admission_periods', 'id')->where('is_active', true)],
             'installment_count' => 'required|integer|min:1|max:60',
             'payment_deadline' => 'nullable|date_format:Y-m-d',
         ];
@@ -311,10 +331,24 @@ class AdmissionPaymentController extends Controller
         }
         DB::transaction(function () use ($data, $request): void {
             $tariff = AdmissionPaymentPlan::create($data);
-            app(\App\Services\MarketingWorkspace::class)->log($tariff, $request->user(), 'billing.tariff_created');
+            app(MarketingWorkspace::class)->log($tariff, $request->user(), 'billing.tariff_created');
         });
 
         return to_route('admission.payments.tariffs')->with('status', 'Tarif program tersimpan.');
+    }
+
+    public function toggleTariff(Request $request, int $tariff)
+    {
+        $record = DB::transaction(function () use ($request, $tariff): AdmissionPaymentPlan {
+            $record = AdmissionPaymentPlan::query()->whereNull('registration_id')->lockForUpdate()->findOrFail($tariff);
+            $record->is_active = ! $record->is_active;
+            $record->save();
+            app(MarketingWorkspace::class)->log($record, $request->user(), $record->is_active ? 'billing.tariff_activated' : 'billing.tariff_deactivated');
+
+            return $record;
+        });
+
+        return to_route('admission.payments.tariffs')->with('status', $record->is_active ? 'Tarif diaktifkan.' : 'Tarif dinonaktifkan untuk tagihan baru.');
     }
 
     private function tariffQuery()

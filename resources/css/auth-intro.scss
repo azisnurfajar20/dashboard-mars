@@ -1,0 +1,126 @@
+.login-intro {
+  position: fixed;
+  z-index: 2000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #080b10;
+  animation: login-intro-exit 3.2s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  pointer-events: none;
+
+  &::before,
+  &::after {
+    position: absolute;
+    width: min(64vw, 22rem);
+    aspect-ratio: 1;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 50%;
+    content: '';
+    pointer-events: none;
+  }
+
+  &::before {
+    animation: login-orbit-in 2.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  &::after {
+    width: min(72vw, 25rem);
+    border-color: rgb(255 255 255 / 6%);
+    animation: login-orbit-in 3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.12s both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+    animation: none;
+  }
+}
+
+.login-intro-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(58vw, 20rem);
+  max-height: 42vh;
+  overflow: hidden;
+  line-height: 0;
+  animation: login-mark-arrive 1.15s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+
+  &::before {
+    position: absolute;
+    z-index: 0;
+    inset: 8%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgb(255 255 255 / 16%) 0%, rgb(255 255 255 / 6%) 38%, transparent 72%);
+    content: '';
+    opacity: 0;
+    animation: login-logo-aura 2.3s ease-in-out 0.55s both;
+  }
+
+  &::after {
+    z-index: 2;
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 36%, rgb(255 255 255 / 62%) 50%, transparent 64%);
+    background-size: 250% 100%;
+    content: '';
+    mix-blend-mode: screen;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-mask-image: url('/images/mars-intro-logo.png');
+    mask-image: url('/images/mars-intro-logo.png');
+    -webkit-mask-mode: luminance;
+    mask-mode: luminance;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    animation: login-logo-sheen 1.35s cubic-bezier(0.22, 0.61, 0.36, 1) 1.15s both;
+  }
+}
+
+.login-intro-logo {
+  display: block;
+  width: 100%;
+  max-height: 42vh;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+  mix-blend-mode: screen;
+  animation: login-logo-reveal 2.8s ease-in-out both;
+}
+
+@keyframes login-logo-reveal {
+  0%, 8% { opacity: 0; }
+  24%, 78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes login-mark-arrive {
+  0% { opacity: 0; filter: blur(8px) brightness(0.6); transform: scale(0.72); }
+  58% { opacity: 1; filter: blur(0) brightness(1.12); transform: scale(1.035); }
+  76% { filter: brightness(1); transform: scale(0.99); }
+  100% { opacity: 1; filter: brightness(1); transform: scale(1); }
+}
+
+@keyframes login-logo-sheen {
+  0% { opacity: 0; background-position: 120% 0; }
+  22% { opacity: 0.85; }
+  100% { opacity: 0; background-position: -120% 0; }
+}
+
+@keyframes login-orbit-in {
+  0% { opacity: 0; transform: scale(0.72) rotate(-24deg); }
+  38% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.12) rotate(10deg); }
+}
+
+@keyframes login-logo-aura {
+  0% { opacity: 0; transform: scale(0.86); }
+  45% { opacity: 0.85; transform: scale(1); }
+  78% { opacity: 0.55; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+
+@keyframes login-intro-exit {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}

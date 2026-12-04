@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Application;
 use App\Models\User;
 use App\Policies\MarsAccess;
 use Carbon\CarbonImmutable;
@@ -58,6 +59,7 @@ class MarketingAnalytics
         $regions = $this->regionRows($leads, $registrationQuery);
         $followUps = $this->followUpMetrics($leadIds, $from, $to, $teamRows);
         $content = $this->contentMetrics($actor, $from, $to, $filters, $leads);
+        $targets = $this->targetMetrics($actor, $filters, $from, $to);
         $finance = Gate::forUser($actor)->allows('mars.monitoring.finance')
             ? $this->financeMetrics($leadIds, $applicationIds, $from, $to)
             : null;
@@ -75,7 +77,7 @@ class MarketingAnalytics
             $this->metric('registered_students', 'Peserta Registrasi', $counts['registered_students'], $comparison['registrations'], 'count', route('admission.registrations.index')),
             $this->metric('lead_conversion_rate', 'Lead → Pendaftar', $this->rate($counts['total_applicants'], $counts['total_leads']), null, 'percent', null),
             $this->metric('registration_conversion_rate', 'Lead → Registrasi', $this->rate($counts['registered_students'], $counts['total_leads']), null, 'percent', null),
-            $this->metric('target_achievement', 'Pencapaian Target', null, null, 'percent', null, false),
+            $this->metric('target_achievement', 'Pencapaian Target', $targets['achievement'] ?? null, null, 'percent', null, isset($targets['achievement'])),
             $this->metric('followup_completion_rate', 'Follow-up Selesai', $followUps['completion_rate'], null, 'percent', route('marketing.followups.index')),
             $this->metric('overdue_followups', 'Follow-up Terlambat', $followUps['overdue'], null, 'count', route('marketing.followups.index', ['category' => 'overdue'])),
         ];
@@ -95,7 +97,7 @@ class MarketingAnalytics
             'regions' => $regions,
             'followUps' => $followUps,
             'content' => $content,
-            'targets' => ['status' => 'not_configured', 'message' => 'Target belum dikonfigurasi pada data master.'],
+            'targets' => $targets,
             'admission' => [
                 'applicants' => $counts['total_applicants'],
                 'verified' => (clone $applications)->where('status', 'verified')->distinct('lead_id')->count('lead_id'),
@@ -299,13 +301,14 @@ class MarketingAnalytics
             ->whereNotNull('decision.published_at')->whereIn('decision.outcome', ['accepted', 'conditionally_accepted'])
             ->selectRaw('leads.assigned_user_id as user_id, COUNT(DISTINCT leads.id) as total')->groupBy('leads.assigned_user_id')->pluck('total', 'user_id');
 
-        return $groups->map(function ($row, $key) use ($idsByPic, $followups, $appCounts, $interviewCounts, $registrationCounts, $acceptedCounts) {
+        return $groups->map(function ($row, $key) use ($followups, $appCounts, $interviewCounts, $registrationCounts, $acceptedCounts) {
             $follow = $followups[$key] ?? null;
             $leadCount = (int) $row->leads;
             $applicantCount = (int) ($appCounts[$row->user_id ?? ''] ?? 0);
             $registrationCount = (int) ($registrationCounts[$row->user_id ?? ''] ?? 0);
             $followCount = (int) ($follow?->total ?? 0);
             $completed = (int) ($follow?->completed ?? 0);
+
             return ['user_id' => $row->user_id, 'name' => $row->name, 'leads' => $leadCount,
                 'new_leads' => (int) $row->new_leads, 'contacted' => (int) $row->contacted,
                 'followups' => $followCount, 'followups_completed' => $completed, 'followups_overdue' => (int) ($follow?->overdue ?? 0),
@@ -324,6 +327,7 @@ class MarketingAnalytics
             ->groupBy('leads.school_id', 'schools.name', 'schools.city', 'leads.province')->orderByDesc('leads')->limit(100)->get();
         $apps = (clone $applications)->join('leads', 'leads.id', '=', 'applications.lead_id')->selectRaw('leads.school_id, COUNT(DISTINCT leads.id) as total')->groupBy('leads.school_id')->pluck('total', 'school_id');
         $regs = (clone $registrations)->where('registrations.status', 'registered')->join('applications', 'applications.id', '=', 'registrations.application_id')->join('leads', 'leads.id', '=', 'applications.lead_id')->selectRaw('leads.school_id, COUNT(DISTINCT leads.id) as total')->groupBy('leads.school_id')->pluck('total', 'school_id');
+
         return $base->map(fn ($row) => ['school_id' => $row->school_id, 'name' => $row->name, 'city' => $row->city, 'province' => $row->province,
             'leads' => (int) $row->leads, 'applicants' => (int) ($apps[$row->school_id ?? ''] ?? 0), 'registrations' => (int) ($regs[$row->school_id ?? ''] ?? 0),
             'conversion_rate' => $this->rate((int) ($regs[$row->school_id ?? ''] ?? 0), (int) $row->leads)])->all();
@@ -335,6 +339,7 @@ class MarketingAnalytics
             ->groupBy('province')->orderByDesc('leads')->limit(50)->get()->keyBy('label');
         $regs = (clone $registrations)->where('registrations.status', 'registered')->join('applications', 'applications.id', '=', 'registrations.application_id')->join('leads', 'leads.id', '=', 'applications.lead_id')
             ->selectRaw('COALESCE(leads.province, ?) as label, COUNT(DISTINCT leads.id) as total', ['Tidak diketahui'])->groupBy('leads.province')->pluck('total', 'label');
+
         return $base->map(fn ($row, $label) => ['label' => $label, 'leads' => (int) $row->leads, 'registrations' => (int) ($regs[$label] ?? 0), 'conversion_rate' => $this->rate((int) ($regs[$label] ?? 0), (int) $row->leads)])->values()->all();
     }
 
@@ -353,19 +358,89 @@ class MarketingAnalytics
         $trend = (clone $range)->selectRaw('DATE(due_at) as day, COUNT(*) as scheduled, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as completed', ['completed'])->groupBy('day')->orderBy('day')->get()->keyBy('day');
         $labels = $planned = $done = [];
         for ($day = $from; $day <= $to; $day = $day->addDay()) {
-            $labels[] = $day->format('d/m'); $planned[] = (int) ($trend[$day->toDateString()]->scheduled ?? 0); $done[] = (int) ($trend[$day->toDateString()]->completed ?? 0);
+            $labels[] = $day->format('d/m');
+            $planned[] = (int) ($trend[$day->toDateString()]->scheduled ?? 0);
+            $done[] = (int) ($trend[$day->toDateString()]->completed ?? 0);
         }
+
         return ['scheduled' => $scheduled, 'completed' => $completed, 'pending' => $pending, 'overdue' => $overdue, 'cancelled' => $cancelled,
             'completion_rate' => $this->rate($completed, $scheduled), 'never_contacted' => $neverContacted, 'no_next_followup' => $noNext,
             'outcomes' => collect($outcomes)->map(fn ($value, $key) => ['label' => $key, 'value' => (int) $value])->values()->all(),
             'trend' => ['labels' => $labels, 'scheduled' => $planned, 'completed' => $done], 'team' => $teamRows];
     }
 
+    private function targetMetrics(User $actor, array $filters, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $targets = DB::table('marketing_targets')
+            ->join('programs', 'programs.id', '=', 'marketing_targets.program_id')
+            ->join('admission_periods', 'admission_periods.id', '=', 'marketing_targets.admission_period_id')
+            ->where('marketing_targets.is_active', true)
+            ->where('marketing_targets.window_starts_on', '<=', $to->toDateString())
+            ->where('marketing_targets.window_ends_on', '>=', $from->toDateString())
+            ->when(filled($filters['period'] ?? null), fn ($query) => $query->where('marketing_targets.admission_period_id', $filters['period']))
+            ->when(filled($filters['program'] ?? null), fn ($query) => $query->where('marketing_targets.program_id', $filters['program']))
+            ->orderBy('admission_periods.year')->orderBy('programs.name')->orderBy('marketing_targets.metric')
+            ->get([
+                'marketing_targets.id', 'marketing_targets.metric', 'marketing_targets.target_value',
+                'marketing_targets.window_starts_on', 'marketing_targets.window_ends_on',
+                'marketing_targets.admission_period_id', 'marketing_targets.program_id',
+                'programs.name as program_name', 'admission_periods.name as period_name',
+            ]);
+
+        if ($targets->isEmpty()) {
+            return ['status' => 'not_configured', 'message' => 'Target belum dikonfigurasi pada data master.'];
+        }
+
+        $items = [];
+        $actualSum = 0;
+        $targetSum = 0;
+        foreach ($targets as $target) {
+            $start = CarbonImmutable::parse($target->window_starts_on, self::TZ)->max($from)->startOfDay();
+            $end = CarbonImmutable::parse($target->window_ends_on, self::TZ)->min($to)->endOfDay();
+            $leadIds = $this->access->leads($actor)
+                ->where('leads.admission_period_id', $target->admission_period_id)
+                ->where('leads.program_id', $target->program_id)
+                ->where('leads.created_at', '>=', $this->dbTime($start))
+                ->where('leads.created_at', '<=', $this->dbTime($end))
+                ->select('leads.id');
+
+            $actual = match ($target->metric) {
+                'leads' => (clone $leadIds)->count(),
+                'applicants' => DB::table('applications')->whereIn('lead_id', $leadIds)
+                    ->whereBetween('submitted_at', [$this->dbTime($start), $this->dbTime($end)])
+                    ->distinct('lead_id')->count('lead_id'),
+                'registrations' => DB::table('registrations')->join('applications', 'applications.id', '=', 'registrations.application_id')
+                    ->whereIn('applications.lead_id', $leadIds)->where('registrations.status', 'registered')
+                    ->whereBetween('registrations.registered_at', [$this->dbTime($start), $this->dbTime($end)])
+                    ->distinct('applications.lead_id')->count('applications.lead_id'),
+                'follow_ups' => DB::table('follow_ups')->whereIn('lead_id', $leadIds)->where('status', 'completed')
+                    ->whereBetween('completed_at', [$this->dbTime($start), $this->dbTime($end)])->count(),
+                default => 0,
+            };
+            $targetValue = (int) $target->target_value;
+            $percentage = round(($actual / $targetValue) * 100, 1);
+            $items[] = [
+                'label' => $target->program_name.' · '.$target->period_name.' · '.str_replace('_', ' ', ucfirst($target->metric)),
+                'actual' => $actual, 'target' => $targetValue, 'percentage' => $percentage,
+                'remaining' => max(0, $targetValue - $actual),
+            ];
+            $actualSum += $actual;
+            $targetSum += $targetValue;
+        }
+
+        return ['status' => 'configured', 'items' => $items, 'achievement' => round(($actualSum / $targetSum) * 100, 1)];
+    }
+
     private function contentMetrics(User $actor, CarbonImmutable $from, CarbonImmutable $to, array $filters, Builder $leads): array
     {
         $query = DB::table('content_plans')->whereBetween('content_plans.scheduled_at', [$this->dbTime($from->startOfDay()), $this->dbTime($to->endOfDay())]);
-        if (filled($filters['pic'] ?? null)) $query->where('content_plans.assigned_user_id', $filters['pic']);
-        elseif ($actor->hasAnyRole('marketing_staff')) $query->where('content_plans.assigned_user_id', $actor->id);
+        if (filled($filters['pic'] ?? null)) {
+            $query->where('content_plans.assigned_user_id', $filters['pic']);
+        }
+        $assignees = $this->access->scopedUserIds($actor);
+        if ($assignees !== null) {
+            $query->whereIn('content_plans.assigned_user_id', $assignees);
+        }
         $total = (clone $query)->count();
         $published = (clone $query)->whereNotNull('published_at')->where('status', 'published')->count();
         $scheduled = (clone $query)->whereNotNull('scheduled_at')->whereNotIn('status', ['cancelled'])->count();
@@ -375,12 +450,15 @@ class MarketingAnalytics
         $trend = (clone $query)->selectRaw('DATE(scheduled_at) as day, COUNT(*) as planned, SUM(CASE WHEN status = ? AND published_at IS NOT NULL THEN 1 ELSE 0 END) as published', ['published'])->groupBy('day')->orderBy('day')->get()->keyBy('day');
         $labels = $plans = $publishedTrend = [];
         for ($day = $from; $day <= $to; $day = $day->addDay()) {
-            $labels[] = $day->format('d/m'); $plans[] = (int) ($trend[$day->toDateString()]->planned ?? 0); $publishedTrend[] = (int) ($trend[$day->toDateString()]->published ?? 0);
+            $labels[] = $day->format('d/m');
+            $plans[] = (int) ($trend[$day->toDateString()]->planned ?? 0);
+            $publishedTrend[] = (int) ($trend[$day->toDateString()]->published ?? 0);
         }
+
         return ['planned' => $total, 'scheduled' => $scheduled, 'published' => $published, 'overdue' => $overdue,
-            'publication_rate' => $this->rate($published, $scheduled), 'by_category' => collect($byCategory)->map(fn ($value,$label) => ['label'=>$label,'value'=>(int)$value])->values()->all(),
-            'by_channel' => collect($byChannel)->map(fn ($value,$label) => ['label'=>$label,'value'=>(int)$value])->values()->all(),
-            'trend' => ['labels'=>$labels,'planned'=>$plans,'published'=>$publishedTrend]];
+            'publication_rate' => $this->rate($published, $scheduled), 'by_category' => collect($byCategory)->map(fn ($value, $label) => ['label' => $label, 'value' => (int) $value])->values()->all(),
+            'by_channel' => collect($byChannel)->map(fn ($value, $label) => ['label' => $label, 'value' => (int) $value])->values()->all(),
+            'trend' => ['labels' => $labels, 'planned' => $plans, 'published' => $publishedTrend]];
     }
 
     private function financeMetrics($leadIds, $applicationIds, CarbonImmutable $from, CarbonImmutable $to): array
@@ -393,23 +471,34 @@ class MarketingAnalytics
             ->whereIn('payment_installments.payment_plan_id', $planIds)->whereIn('payments.status', ['verified', 'refunded'])
             ->selectRaw('payment_installments.payment_plan_id, SUM(CASE WHEN payments.status = ? THEN payments.amount ELSE -payments.amount END) as net_paid, SUM(CASE WHEN payments.status = ? THEN payments.amount ELSE 0 END) as verified, SUM(CASE WHEN payments.status = ? THEN payments.amount ELSE 0 END) as refunded', ['verified', 'verified', 'refunded'])
             ->groupBy('payment_installments.payment_plan_id')->get()->keyBy('payment_plan_id');
-        $totalBilled = 0.0; $verified = 0.0; $receivable = 0.0; $paidCount = 0; $partial = 0; $unpaid = 0; $overdue = 0;
+        $totalBilled = 0.0;
+        $verified = 0.0;
+        $receivable = 0.0;
+        $paidCount = 0;
+        $partial = 0;
+        $unpaid = 0;
+        $overdue = 0;
         foreach ($plans as $plan) {
             $gross = (float) $plan->tuition_fee + (float) $plan->registration_fee + (float) $plan->additional_fee;
             $discount = (float) $plan->discount_amount + (float) $plan->early_bird_discount + (float) $plan->scholarship_amount;
             $bill = max(0, $gross - $discount);
             $payment = $paidByPlan[$plan->id] ?? null;
             $net = max(0, (float) ($payment?->net_paid ?? 0));
-            $totalBilled += $bill; $verified += $net; $receivable += max(0, $bill - $net);
+            $totalBilled += $bill;
+            $verified += $net;
+            $receivable += max(0, $bill - $net);
             $paidCount += (int) ($bill === 0.0 || $net >= $bill);
             $partial += (int) ($net > 0 && $net < $bill);
             $unpaid += (int) ($net <= 0 && $bill > 0);
-            if ($plan->payment_deadline && $plan->payment_deadline < now(self::TZ)->toDateString() && $net < $bill) $overdue++;
+            if ($plan->payment_deadline && $plan->payment_deadline < now(self::TZ)->toDateString() && $net < $bill) {
+                $overdue++;
+            }
         }
         $payments = DB::table('payments')->join('payment_installments', 'payment_installments.id', '=', 'payments.payment_installment_id')
             ->whereIn('payment_installments.payment_plan_id', $planIds)->whereIn('payments.status', ['verified', 'refunded'])
             ->whereBetween('payments.verified_at', [$this->dbTime($from->startOfDay()), $this->dbTime($to->endOfDay())])
             ->selectRaw('SUM(CASE WHEN payments.status = ? THEN payments.amount ELSE -payments.amount END) as net', ['verified'])->value('net');
+
         return ['billed' => round($totalBilled, 2), 'verified_net' => round($verified, 2), 'outstanding' => round($receivable, 2),
             'fully_paid' => $paidCount, 'installments' => $partial, 'unpaid' => $unpaid, 'overdue' => $overdue,
             'collection_rate' => $totalBilled > 0 ? round(($verified / $totalBilled) * 100, 1) : null, 'verified_net_in_period' => round((float) ($payments ?? 0), 2)];
@@ -426,9 +515,11 @@ class MarketingAnalytics
             'period' => (clone $leads)->join('admission_periods', 'admission_periods.id', '=', 'leads.admission_period_id')->distinct()->orderByDesc('admission_periods.year')->pluck('admission_periods.name', 'admission_periods.id')->all(),
             'source' => (clone $leads)->whereNotNull('lead_source_id')->join('lead_sources', 'lead_sources.id', '=', 'leads.lead_source_id')->distinct()->orderBy('lead_sources.name')->pluck('lead_sources.name', 'lead_sources.id')->all(),
             'stage' => config('lead-pipeline.stages'),
-            'applicant_status' => \App\Models\Application::STATUSES,
+            'applicant_status' => Application::STATUSES,
         ];
-        if (! $actor->hasAnyRole('super_admin', 'marketing_manager')) $options['pic'] = [$actor->id => $actor->name];
+        if (! $actor->hasAnyRole('super_admin', 'marketing_manager')) {
+            $options['pic'] = [$actor->id => $actor->name];
+        }
 
         return $options;
     }
@@ -445,6 +536,7 @@ class MarketingAnalytics
             ->when(filled($filters['applicant_status'] ?? null), fn ($q) => $q->where('status', $filters['applicant_status']));
         $regs = DB::table('registrations')->whereIn('application_id', (clone $apps)->select('id'))->where('registrations.status', 'registered')
             ->join('applications', 'applications.id', '=', 'registrations.application_id')->distinct()->count('applications.lead_id');
+
         return ['leads' => $query->count(), 'applicants' => (clone $apps)->distinct('lead_id')->count('lead_id'), 'registrations' => $regs];
     }
 
@@ -453,6 +545,7 @@ class MarketingAnalytics
         $today = now(self::TZ)->toImmutable();
         $from = isset($filters['from']) && $filters['from'] !== '' ? CarbonImmutable::parse($filters['from'], self::TZ) : $today->startOfMonth();
         $to = isset($filters['to']) && $filters['to'] !== '' ? CarbonImmutable::parse($filters['to'], self::TZ) : $today->endOfDay();
+
         return [$from->startOfDay(), $to->startOfDay()];
     }
 

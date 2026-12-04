@@ -114,7 +114,8 @@ class AdmissionApplicantTest extends TestCase
     {
         $user = User::factory()->create();
         $role = DB::table('roles')->where('code', $code)->value('id')
-            ?? DB::table('roles')->insertGetId(['code' => $code, 'name' => $code]);
+            ?? DB::table('roles')->insertGetId(['code' => $code, 'name' => $code,
+                'data_scope' => in_array($code, ['super_admin', 'admission_staff'], true) ? 'all' : 'own']);
         $user->roles()->attach($role);
 
         return $user;

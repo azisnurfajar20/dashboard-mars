@@ -6,7 +6,6 @@ use App\Models\User;
 use App\Services\MarketingAnalytics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
 class MarketingAnalyticsTest extends TestCase
@@ -138,8 +137,12 @@ class MarketingAnalyticsTest extends TestCase
     {
         $user = User::factory()->create();
         $roleId = DB::table('roles')->where('code', $role)->value('id')
-            ?? DB::table('roles')->insertGetId(['code' => $role, 'name' => $role]);
+            ?? DB::table('roles')->insertGetId([
+                'code' => $role, 'name' => $role,
+                'data_scope' => in_array($role, ['super_admin', 'marketing_manager', 'admission_staff'], true) ? 'all' : 'own',
+            ]);
         DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => $roleId]);
+
         return $user;
     }
 

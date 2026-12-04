@@ -134,6 +134,45 @@
                 </li>
                 @endcan
                 @endif
+                @if (auth()->user()?->can('mars.admin.audit') || auth()->user()?->can('mars.admin.users') || auth()->user()?->can('mars.admin.roles') || auth()->user()?->can('mars.admin.master-data') || auth()->user()?->can('mars.admin.automation') || auth()->user()?->can('mars.admin.settings'))
+                    <li class="nav-item mt-3 px-3"><span class="small text-uppercase text-body-secondary">Administrasi</span></li>
+                @endif
+                @can('mars.admin.users')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('administration.users.*') ? 'active' : '' }}"
+                            href="{{ route('administration.users.index') }}"
+                            @if (request()->routeIs('administration.users.*')) aria-current="page" @endif>
+                            <i class="bi bi-person-gear" aria-hidden="true"></i>
+                            <span>Pengguna</span>
+                        </a>
+                    </li>
+                @endcan
+                @can('mars.admin.roles')
+                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('administration.roles.*') ? 'active' : '' }}" href="{{ route('administration.roles.index') }}" @if (request()->routeIs('administration.roles.*')) aria-current="page" @endif><i class="bi bi-shield-lock" aria-hidden="true"></i><span>Peran & Izin</span></a></li>
+                @endcan
+                @can('mars.admin.master-data')
+                    @if (\Illuminate\Support\Facades\Route::has('administration.master-data.index'))
+                        <li class="nav-item"><a class="nav-link {{ request()->routeIs('administration.master-data.*') ? 'active' : '' }}" href="{{ route('administration.master-data.index', 'schools') }}" @if (request()->routeIs('administration.master-data.*')) aria-current="page" @endif><i class="bi bi-database" aria-hidden="true"></i><span>Data Master</span></a></li>
+                    @endif
+                @endcan
+                @can('mars.admin.automation')
+                    @if (\Illuminate\Support\Facades\Route::has('administration.automation.index'))
+                        <li class="nav-item"><a class="nav-link {{ request()->routeIs('administration.automation.*') ? 'active' : '' }}" href="{{ route('administration.automation.index') }}" @if (request()->routeIs('administration.automation.*')) aria-current="page" @endif><i class="bi bi-lightning" aria-hidden="true"></i><span>Aturan Otomasi</span></a></li>
+                    @endif
+                @endcan
+                @can('mars.admin.settings')
+                    <li class="nav-item"><a class="nav-link {{ request()->routeIs('administration.settings.*') ? 'active' : '' }}" href="{{ route('administration.settings.edit') }}" @if (request()->routeIs('administration.settings.*')) aria-current="page" @endif><i class="bi bi-gear" aria-hidden="true"></i><span>Pengaturan</span></a></li>
+                @endcan
+                @can('mars.admin.audit')
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('administration.audit-logs.*') ? 'active' : '' }}"
+                            href="{{ route('administration.audit-logs.index') }}"
+                            @if (request()->routeIs('administration.audit-logs.*')) aria-current="page" @endif>
+                            <i class="bi bi-shield-check" aria-hidden="true"></i>
+                            <span>Log Audit</span>
+                        </a>
+                    </li>
+                @endcan
             </ul>
         </nav>
     </div>

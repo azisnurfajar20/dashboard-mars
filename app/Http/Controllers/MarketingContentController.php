@@ -115,8 +115,15 @@ class MarketingContentController extends Controller
 
     private function save(Request $request, ?int $content = null)
     {
+        $categoryExists = Rule::exists('content_categories', 'id')->where('is_active', true);
+        if ($content !== null) {
+            $editingPlan = $this->find($request, $content);
+            if ((string) $request->input('content_category_id') === (string) $editingPlan->content_category_id) {
+                $categoryExists = Rule::exists('content_categories', 'id');
+            }
+        }
         $data = $request->validate([
-            'title' => 'required|string|max:160', 'content_category_id' => 'required|integer|exists:content_categories,id',
+            'title' => 'required|string|max:160', 'content_category_id' => ['required', 'integer', $categoryExists],
             'caption' => 'nullable|string|max:16000', 'target_audience' => 'nullable|string|max:160',
             'distribution_channel' => ['required', Rule::in(array_keys(config('mars_marketing.channels')))],
             'scheduled_at' => 'required_if:status,scheduled|nullable|date_format:Y-m-d\TH:i',
@@ -190,7 +197,9 @@ class MarketingContentController extends Controller
     {
         return view('marketing.content.form', [
             'plan' => $plan,
-            'categories' => ContentCategory::query()->orderBy('name')->pluck('name', 'id'),
+            'categories' => ContentCategory::query()->where('is_active', true)
+                ->when($plan->content_category_id, fn ($query) => $query->orWhereKey($plan->content_category_id))
+                ->orderBy('name')->pluck('name', 'id'),
             'users' => $this->workspace->team($request->user())
                 ? $this->workspace->assignees()->orderBy('name')->pluck('name', 'id') : collect(),
         ]);

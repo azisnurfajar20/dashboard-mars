@@ -24,7 +24,7 @@
         </form>
     </div></div>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div class="btn-group" role="group" aria-label="Navigasi tanggal">
+        <div class="d-flex flex-wrap gap-2" role="group" aria-label="Navigasi tanggal">
             <a class="btn btn-outline-secondary" href="{{ route('marketing.calendar.index', array_replace($filters, ['date' => $previous->toDateString()])) }}">Sebelumnya</a>
             <a class="btn btn-outline-secondary" href="{{ route('marketing.calendar.index', array_replace($filters, ['date' => $today->toDateString()])) }}">Hari ini</a>
             <a class="btn btn-outline-secondary" href="{{ route('marketing.calendar.index', array_replace($filters, ['date' => $next->toDateString()])) }}">Berikutnya</a>

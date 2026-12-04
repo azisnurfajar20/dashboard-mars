@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\User;
+use App\Policies\MarsAccess;
 use App\Services\AdmissionApplicantWorkflow;
 use App\Services\MarketingWorkspace;
 use Illuminate\Http\Request;
@@ -14,8 +16,11 @@ use Throwable;
 
 class AdmissionDocumentController extends Controller
 {
+    public function __construct(private MarsAccess $access) {}
+
     public function store(Request $request, Application $applicant, MarketingWorkspace $audit)
     {
+        $this->assertApplicantAccess($request->user(), $applicant);
         $data = $request->validate([
             'kind' => ['required', Rule::in(array_keys(config('admission-applicants.document_kinds')))],
             'document' => 'required|file|mimes:pdf,png,jpg,jpeg|max:5120',
@@ -27,7 +32,7 @@ class AdmissionDocumentController extends Controller
 
         try {
             DB::transaction(function () use ($request, $applicant, $audit, $data, $path): void {
-                $record = Application::query()->lockForUpdate()->findOrFail($applicant->id);
+                $record = $this->access->applications($request->user())->lockForUpdate()->findOrFail($applicant->id);
                 $this->ensureReviewable($record);
                 $document = $record->documents()->create(['kind' => $data['kind'], 'private_path' => $path, 'status' => 'pending']);
                 $audit->log($record, $request->user(), 'application.document_uploaded', ['document_id' => $document->id, 'kind' => $document->kind]);
@@ -40,8 +45,9 @@ class AdmissionDocumentController extends Controller
         return back()->with('status', 'Dokumen privat diunggah.');
     }
 
-    public function download(Application $applicant, int $document)
+    public function download(Request $request, Application $applicant, int $document)
     {
+        $this->assertApplicantAccess($request->user(), $applicant);
         $record = $applicant->documents()->findOrFail($document);
         abort_unless(str_starts_with($record->private_path, 'admission-documents/')
             && Storage::disk('local')->exists($record->private_path), 404);
@@ -53,11 +59,12 @@ class AdmissionDocumentController extends Controller
 
     public function verify(Request $request, Application $applicant, int $document, MarketingWorkspace $audit)
     {
+        $this->assertApplicantAccess($request->user(), $applicant);
         $data = $request->validate([
             'status' => 'required|in:verified,rejected', 'notes' => 'nullable|required_if:status,rejected|string|max:2000',
         ]);
         DB::transaction(function () use ($request, $applicant, $document, $data, $audit): void {
-            $record = Application::query()->lockForUpdate()->findOrFail($applicant->id);
+            $record = $this->access->applications($request->user())->lockForUpdate()->findOrFail($applicant->id);
             $this->ensureReviewable($record);
             $file = $record->documents()->lockForUpdate()->findOrFail($document);
             if ($file->status !== $data['status'] || $file->notes !== ($data['notes'] ?? null)) {
@@ -76,5 +83,10 @@ class AdmissionDocumentController extends Controller
     {
         abort_if($applicant->archived_at
             || ! in_array($applicant->status, array_diff(AdmissionApplicantWorkflow::VERIFICATION_STATES, ['verified']), true), 409);
+    }
+
+    private function assertApplicantAccess(User $actor, Application $applicant): void
+    {
+        abort_unless($this->access->applications($actor)->whereKey($applicant->id)->exists(), 404);
     }
 }

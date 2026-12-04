@@ -4,21 +4,28 @@ namespace App\Services;
 
 use App\Models\Application;
 use App\Models\User;
+use App\Policies\MarsAccess;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdmissionAssessment
 {
-    public function applications(): Builder
+    public function applications(?User $actor = null): Builder
     {
-        return DB::table('applications')
+        $query = DB::table('applications')
             ->join('leads', 'leads.id', '=', 'applications.lead_id')
             ->join('programs', 'programs.id', '=', 'applications.program_id')
             ->whereNull('applications.archived_at')
             ->leftJoin('schools', 'schools.id', '=', 'leads.school_id')
             ->select('applications.*', 'leads.full_name', 'leads.whatsapp', 'leads.do_not_contact_at',
                 'programs.name as program_name', 'programs.code as program_code', 'schools.name as school_name');
+
+        if ($actor !== null) {
+            $query->whereIn('applications.id', app(MarsAccess::class)->applications($actor)->select('applications.id'));
+        }
+
+        return $query;
     }
 
     public function interviewers()

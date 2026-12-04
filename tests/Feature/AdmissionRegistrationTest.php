@@ -18,7 +18,7 @@ class AdmissionRegistrationTest extends TestCase
         $admin = User::factory()->create();
         $staff = User::factory()->create();
         foreach ([$admin->id => 'super_admin', $staff->id => 'admission_staff'] as $id => $code) {
-            $role = DB::table('roles')->insertGetId(['code' => $code, 'name' => $code]);
+            $role = DB::table('roles')->insertGetId(['code' => $code, 'name' => $code, 'data_scope' => 'all']);
             DB::table('role_user')->insert(['role_id' => $role, 'user_id' => $id]);
         }
         $period = DB::table('admission_periods')->insertGetId([

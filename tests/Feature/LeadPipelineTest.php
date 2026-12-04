@@ -115,7 +115,8 @@ class LeadPipelineTest extends TestCase
     {
         $user = User::factory()->create();
         $role = DB::table('roles')->where('code', $code)->value('id')
-            ?? DB::table('roles')->insertGetId(['code' => $code, 'name' => $code]);
+            ?? DB::table('roles')->insertGetId(['code' => $code, 'name' => $code,
+                'data_scope' => $code === 'marketing_manager' ? 'all' : 'own']);
         DB::table('role_user')->insert(['user_id' => $user->id, 'role_id' => $role]);
 
         return $user;
@@ -134,6 +135,7 @@ class LeadPipelineTest extends TestCase
         return DB::table('admission_periods')->insertGetId([
             'code' => fake()->unique()->bothify('period-####-????'), 'name' => 'Pipeline period',
             'year' => 2026, 'starts_on' => '2026-01-01', 'ends_on' => '2026-12-31',
+            'is_active' => true,
         ]);
     }
 }

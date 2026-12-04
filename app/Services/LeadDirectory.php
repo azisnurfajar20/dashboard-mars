@@ -79,9 +79,9 @@ class LeadDirectory
     public function options(User $actor): array
     {
         return [
-            'periods' => AdmissionPeriod::query()->orderBy('name')->get(['id', 'name']),
-            'sources' => LeadSource::query()->orderBy('name')->get(['id', 'name']),
-            'programs' => Program::query()->orderBy('name')->get(['id', 'name']),
+            'periods' => AdmissionPeriod::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'sources' => LeadSource::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'programs' => Program::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'pics' => $actor->hasAnyRole(Role::SUPER_ADMIN, Role::MARKETING_MANAGER) ? $this->pics()->get() : collect(),
             'stages' => config('lead-pipeline.stages'),
             'sortOptions' => [

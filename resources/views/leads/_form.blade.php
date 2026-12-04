@@ -28,6 +28,7 @@
                             @include('leads._field', [
                                 'field' => 'admission_period_id',
                                 'label' => 'Periode penerimaan',
+                                'default' => $defaultPeriodId ?? null,
                                 'required' => true,
                                 'options' => $periods->pluck('name', 'id'),
                             ])
@@ -35,11 +36,11 @@
                             @include('leads._field', ['field' => 'school_id', 'label' => 'Sekolah asal', 'options' => $schools->pluck('name', 'id')])
                             @include('leads._field', ['field' => 'school_major', 'label' => 'Jurusan di sekolah', 'maxLength' => 120])
                             @include('leads._field', ['field' => 'graduation_year', 'label' => 'Tahun kelulusan', 'maxLength' => 4, 'inputMode' => 'numeric'])
-                            @include('leads._field', ['field' => 'lead_source_id', 'label' => 'Sumber lead', 'options' => $sources->pluck('name', 'id')])
+                            @include('leads._field', ['field' => 'lead_source_id', 'label' => 'Sumber lead', 'default' => $defaultLeadSourceId ?? null, 'options' => $sources->pluck('name', 'id')])
                             @include('leads._field', [
                                 'field' => 'priority',
                                 'label' => 'Prioritas',
-                                'default' => 'cold',
+                                'default' => $defaultLeadPriority ?? 'cold',
                                 'required' => true,
                                 'options' => ['hot' => 'Hot', 'warm' => 'Warm', 'cold' => 'Cold'],
                             ])

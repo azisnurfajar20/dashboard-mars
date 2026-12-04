@@ -13,6 +13,7 @@ use App\Models\School;
 use App\Policies\MarsAccess;
 use App\Services\LeadDirectory;
 use App\Services\LeadWorkflow;
+use App\Services\MarsSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,7 +71,7 @@ class LeadController extends Controller
     {
         $lead = $this->access->leads($request->user())->findOrFail($lead);
 
-        return view('leads.edit', ['lead' => $lead] + $this->options());
+        return view('leads.edit', ['lead' => $lead] + $this->options($lead));
     }
 
     public function update(SaveLeadRequest $request, string $lead): RedirectResponse
@@ -80,13 +81,24 @@ class LeadController extends Controller
         return to_route('leads.show', $lead)->with('status', 'Lead berhasil diperbarui.');
     }
 
-    private function options(): array
+    private function options(?Lead $editingLead = null): array
     {
         return [
-            'periods' => AdmissionPeriod::query()->orderBy('name')->get(['id', 'code', 'name']),
-            'programs' => Program::query()->orderBy('name')->get(['id', 'code', 'name']),
-            'schools' => School::query()->orderBy('name')->get(['id', 'code', 'name']),
-            'sources' => LeadSource::query()->orderBy('name')->get(['id', 'code', 'name']),
+            'defaultLeadPriority' => app(MarsSettings::class)->get('marketing.default_lead_priority') ?: 'cold',
+            'defaultLeadSourceId' => app(MarsSettings::class)->get('marketing.default_lead_source_id'),
+            'defaultPeriodId' => app(MarsSettings::class)->get('admission.default_period_id'),
+            'periods' => AdmissionPeriod::query()->where('is_active', true)
+                ->when($editingLead, fn ($query) => $query->orWhereKey($editingLead->admission_period_id))
+                ->orderBy('name')->get(['id', 'code', 'name']),
+            'programs' => Program::query()->where('is_active', true)
+                ->when($editingLead?->program_id, fn ($query) => $query->orWhereKey($editingLead->program_id))
+                ->orderBy('name')->get(['id', 'code', 'name']),
+            'schools' => School::query()->where('is_active', true)
+                ->when($editingLead?->school_id, fn ($query) => $query->orWhereKey($editingLead->school_id))
+                ->orderBy('name')->get(['id', 'code', 'name']),
+            'sources' => LeadSource::query()->where('is_active', true)
+                ->when($editingLead?->lead_source_id, fn ($query) => $query->orWhereKey($editingLead->lead_source_id))
+                ->orderBy('name')->get(['id', 'code', 'name']),
         ];
     }
 }

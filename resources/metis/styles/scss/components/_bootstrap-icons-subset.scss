@@ -1,8 +1,8 @@
 // ==========================================================================
 // Bootstrap Icons subset — only the icons actually referenced in this project.
 //
-// GENERATED FILE — do not edit by hand. Run `npm run icons` after adding an
-// icon to any page, or the class will exist while the glyph renders as nothing.
+// Project icon subset. When a new Bootstrap Icon class is used, add its glyph
+// mapping from bootstrap-icons.css here and rebuild the frontend assets.
 // ==========================================================================
 
 $bi-font-path: '~bootstrap-icons/font/fonts' !default;
@@ -41,6 +41,7 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-arrows-fullscreen::before { content: "\f14d"; }
 .bi-award::before { content: "\f154"; }
 .bi-bag-check::before { content: "\f171"; }
+.bi-bar-chart-line::before { content: "\f17c"; }
 .bi-bell::before { content: "\f18a"; }
 .bi-bell-slash::before { content: "\f631"; }
 .bi-book::before { content: "\f194"; }
@@ -71,6 +72,7 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-chevron-left::before { content: "\f284"; }
 .bi-chevron-right::before { content: "\f285"; }
 .bi-clipboard::before { content: "\f290"; }
+.bi-clipboard-data::before { content: "\f28c"; }
 .bi-clock::before { content: "\f293"; }
 .bi-clock-history::before { content: "\f292"; }
 .bi-cloud-arrow-up::before { content: "\f297"; }
@@ -79,6 +81,7 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-copy::before { content: "\f759"; }
 .bi-currency-dollar::before { content: "\f636"; }
 .bi-dash::before { content: "\f2ea"; }
+.bi-database::before { content: "\f8c4"; }
 .bi-download::before { content: "\f30a"; }
 .bi-emoji-smile::before { content: "\f327"; }
 .bi-envelope::before { content: "\f32f"; }
@@ -128,6 +131,7 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-key::before { content: "\f44f"; }
 .bi-laptop::before { content: "\f456"; }
 .bi-lightbulb::before { content: "\f46b"; }
+.bi-lightning::before { content: "\f46f"; }
 .bi-link::before { content: "\f471"; }
 .bi-list::before { content: "\f479"; }
 .bi-list-check::before { content: "\f473"; }
@@ -182,6 +186,7 @@ $bi-font-path: '~bootstrap-icons/font/fonts' !default;
 .bi-ui-checks-grid::before { content: "\f5f8"; }
 .bi-unlock::before { content: "\f600"; }
 .bi-upload::before { content: "\f603"; }
+.bi-whatsapp::before { content: "\f618"; }
 .bi-wifi::before { content: "\f61c"; }
 .bi-window::before { content: "\f620"; }
 .bi-x::before { content: "\f62a"; }

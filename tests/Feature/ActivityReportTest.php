@@ -39,7 +39,7 @@ class ActivityReportTest extends TestCase
             'lead_id' => $otherLead, 'actor_id' => $other->id, 'type' => 'call', 'occurred_at' => now(),
             'created_at' => now(), 'updated_at' => now(),
         ]);
-        ManualMarketingActivity::query()->create([
+        $manual = ManualMarketingActivity::query()->create([
             'created_by' => $staff->id, 'assigned_user_id' => $staff->id, 'school_id' => $school,
             'category' => 'school_visit', 'title' => 'Kunjungan QA', 'occurred_at' => now(),
             'participant_count' => 28, 'status' => 'completed',
@@ -63,6 +63,19 @@ class ActivityReportTest extends TestCase
         $trend = $report->trend($staff, $filters);
         $this->assertCount(1, $trend['labels']);
         $this->assertGreaterThan(0, $report->performance($staff, $filters)->count());
+
+        $this->withoutVite()->get(route('monitoring.activities.index', $filters + [
+            'pic' => $staff->id, 'school' => $school, 'program' => $program,
+        ]))->assertOk()
+            ->assertSee('Lead baru: Lead Scoped QA')
+            ->assertSee('<option value="'.$staff->id.'" selected>'.e($staff->name).'</option>', false)
+            ->assertSee('<option value="'.$school.'" selected>Sekolah Aktivitas QA</option>', false)
+            ->assertSee('<option value="'.$program.'" selected>Program QA</option>', false);
+
+        $this->get(route('monitoring.activities.create'))->assertOk()
+            ->assertSee('Sekolah Aktivitas QA');
+        $this->get(route('monitoring.activities.edit', $manual))->assertOk()
+            ->assertSee('<option value="'.$school.'" selected>Sekolah Aktivitas QA</option>', false);
     }
 
     public function test_staff_can_record_private_activity_but_cannot_edit_another_staffs_record(): void

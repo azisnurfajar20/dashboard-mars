@@ -7,6 +7,7 @@ use App\Models\AdmissionRegistration;
 use App\Models\Application;
 use App\Models\Lead;
 use App\Models\Program;
+use App\Policies\MarsAccess;
 use App\Services\AdmissionBilling;
 use App\Services\LeadWorkflow;
 use App\Services\MarketingWorkspace;
@@ -17,19 +18,23 @@ use Illuminate\Validation\ValidationException;
 
 class AdmissionRegistrationController extends Controller
 {
+    public function __construct(private MarsAccess $access) {}
+
     public function index(Request $request)
     {
         return view('admission.registrations.index', [
             'rows' => $this->filtered($request)->paginate(25)->withQueryString(),
             'statuses' => config('mars_registration.statuses'),
-            'overview' => AdmissionRegistration::query()->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status'),
+            'overview' => AdmissionRegistration::query()
+                ->whereIn('registrations.application_id', $this->access->applications($request->user())->select('applications.id'))
+                ->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status'),
         ]);
     }
 
     public function create(Request $request)
     {
         $filter = $request->validate(['application_id' => 'nullable|integer']);
-        $candidates = Application::query()->whereNull('archived_at')->whereIn('status', ['accepted'])
+        $candidates = $this->access->applications($request->user())->whereIn('applications.status', ['accepted'])
             ->whereNotIn('id', AdmissionRegistration::query()->select('application_id'))
             ->when($filter['application_id'] ?? null, fn ($query, $id) => $query->whereKey($id))
             ->with('lead')->latest('id')->limit(150)->get();
@@ -41,7 +46,8 @@ class AdmissionRegistrationController extends Controller
     {
         $data = $request->validate(['application_id' => 'required|integer', 'deadline' => 'nullable|date_format:Y-m-d']);
         $registration = DB::transaction(function () use ($data, $request) {
-            $application = Application::query()->whereNull('archived_at')->lockForUpdate()->findOrFail($data['application_id']);
+            $application = $this->access->applications($request->user())->whereNull('applications.archived_at')
+                ->lockForUpdate()->findOrFail($data['application_id']);
             $existing = AdmissionRegistration::query()->where('application_id', $application->id)->first();
             if ($existing) {
                 return $existing;
@@ -72,13 +78,16 @@ class AdmissionRegistrationController extends Controller
 
         return view('admission.registrations.form', $details + [
             'batches' => AdmissionBatch::query()->where('program_id', $application->program_id)
-                ->where('admission_period_id', $application->admission_period_id)->orderBy('name')->pluck('name', 'id'),
+                ->where('admission_period_id', $application->admission_period_id)->where('is_active', true)
+                ->when($details['registration']->admission_batch_id, fn ($query) => $query->orWhereKey($details['registration']->admission_batch_id))
+                ->orderBy('name')->pluck('name', 'id'),
             'statuses' => config('mars_registration.statuses'),
         ]);
     }
 
     public function update(Request $request, AdmissionRegistration $registration)
     {
+        $this->assertRegistrationAccess($request, $registration);
         $labels = config('mars_registration.checklist');
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(config('mars_registration.statuses')))],
@@ -88,7 +97,7 @@ class AdmissionRegistrationController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $registration, $data) {
-            $application = Application::query()->lockForUpdate()->findOrFail($registration->application_id);
+            $application = $this->access->applications($request->user())->lockForUpdate()->findOrFail($registration->application_id);
             $record = AdmissionRegistration::query()->lockForUpdate()->findOrFail($registration->id);
             $previous = $record->status;
             $target = $data['status'];
@@ -96,6 +105,7 @@ class AdmissionRegistrationController extends Controller
             $batch = isset($data['admission_batch_id'])
                 ? AdmissionBatch::query()->where('program_id', $application->program_id)
                     ->where('admission_period_id', $application->admission_period_id)
+                    ->when((int) $data['admission_batch_id'] !== (int) $record->admission_batch_id, fn ($query) => $query->where('is_active', true))
                     ->lockForUpdate()->find($data['admission_batch_id'])
                 : null;
 
@@ -155,8 +165,8 @@ class AdmissionRegistrationController extends Controller
     public function storeBatch(Request $request)
     {
         $data = $request->validate([
-            'program_id' => 'required|integer|exists:programs,id',
-            'admission_period_id' => 'required|integer|exists:admission_periods,id',
+            'program_id' => ['required', 'integer', Rule::exists('programs', 'id')->where('is_active', true)],
+            'admission_period_id' => ['required', 'integer', Rule::exists('admission_periods', 'id')->where('is_active', true)],
             'name' => ['required', 'string', 'max:100', Rule::unique('admission_batches')->where(
                 fn ($q) => $q->where('program_id', $request->integer('program_id'))->where('admission_period_id', $request->integer('admission_period_id'))
             )],
@@ -223,6 +233,7 @@ class AdmissionRegistrationController extends Controller
         $filters = $request->validate(['q' => 'nullable|string|max:160', 'status' => ['nullable', Rule::in(array_keys(config('mars_registration.statuses')))]]);
 
         return AdmissionRegistration::query()->with(['application.lead', 'application.program', 'batch'])
+            ->whereIn('registrations.application_id', $this->access->applications($request->user())->select('applications.id'))
             ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when(filled($filters['q'] ?? null), function ($q) use ($filters) {
                 $text = '%'.$filters['q'].'%';
@@ -233,7 +244,8 @@ class AdmissionRegistrationController extends Controller
 
     private function details(AdmissionRegistration $registration): array
     {
-        $application = Application::query()->with(['lead', 'program', 'period'])->findOrFail($registration->application_id);
+        $application = $this->access->applications(request()->user())->with(['lead', 'program', 'period'])
+            ->whereKey($registration->application_id)->firstOrFail();
         $lead = Lead::withTrashed()->findOrFail($application->lead_id);
         $phone = preg_replace('/\D/', '', $lead->whatsapp ?? '');
         $phone = str_starts_with($phone, '0') ? '62'.substr($phone, 1) : $phone;
@@ -247,6 +259,12 @@ class AdmissionRegistrationController extends Controller
             'invoiceId' => $invoiceId, 'history' => $history, 'policy' => $this->policy($application),
             'whatsapp' => $lead->do_not_contact_at === null && preg_match('/^[1-9]\d{7,14}$/', $phone) ? $phone : null,
         ];
+    }
+
+    private function assertRegistrationAccess(Request $request, AdmissionRegistration $registration): void
+    {
+        abort_unless($this->access->applications($request->user())
+            ->whereKey($registration->application_id)->exists(), 404);
     }
 
     private function eligible(Application $application): void

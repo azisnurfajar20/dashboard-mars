@@ -31,15 +31,16 @@
         <h2 class="h5">Preset tersedia</h2>
         <div class="table-responsive">
             <table class="table table-hover mb-0">
-                <thead><tr><th scope="col">Nama tarif</th><th scope="col">Program</th><th scope="col">Periode</th><th scope="col">Cicilan</th><th scope="col">Aksi</th></tr></thead>
+                <thead><tr><th scope="col">Nama tarif</th><th scope="col">Program</th><th scope="col">Periode</th><th scope="col">Cicilan</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
                 <tbody>
                     @forelse ($plans as $plan)
                         <tr>
                             <th scope="row">{{ $plan->name }}</th><td>{{ $plan->program_name }}</td><td>{{ $plan->period_name }}</td><td>{{ $plan->installment_count }}</td>
-                            <td><a class="btn btn-sm btn-outline-secondary" href="{{ route('admission.payments.create', ['tariff_id' => $plan->id]) }}">Pakai tarif</a></td>
+                            <td><span class="badge text-bg-{{ $plan->is_active ? 'success' : 'secondary' }}">{{ $plan->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
+                            <td class="d-flex gap-2">@if ($plan->is_active)<a class="btn btn-sm btn-outline-secondary" href="{{ route('admission.payments.create', ['tariff_id' => $plan->id]) }}">Pakai tarif</a>@endif<form method="POST" action="{{ route('admission.payments.tariffs.toggle', $plan->id) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-secondary" type="submit">{{ $plan->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button></form></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="text-body-secondary">Belum ada tarif program.</td></tr>
+                        <tr><td colspan="6" class="text-body-secondary">Belum ada tarif program.</td></tr>
                     @endforelse
                 </tbody>
             </table>

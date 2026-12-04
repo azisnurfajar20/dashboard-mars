@@ -29,6 +29,9 @@ class AdmissionApplicantWorkflow
         return DB::transaction(function () use ($actor, $fields, $source): Application {
             // Serialize applicant imports and conversions for the same intake.
             AdmissionPeriod::query()->lockForUpdate()->findOrFail($fields['admission_period_id']);
+            if (! AdmissionPeriod::query()->whereKey($fields['admission_period_id'])->where('is_active', true)->exists()) {
+                throw ValidationException::withMessages(['admission_period_id' => 'Periode penerimaan sudah tidak aktif.']);
+            }
             if (! Program::query()->whereKey($fields['program_id'])->where('is_active', true)->exists()) {
                 throw ValidationException::withMessages(['program_id' => 'Program sudah tidak aktif.']);
             }

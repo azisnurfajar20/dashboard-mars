@@ -7,6 +7,7 @@ use App\Models\Lead;
 use App\Models\MessageTemplate;
 use App\Models\Role;
 use App\Policies\MarsAccess;
+use App\Services\MarsSettings;
 use App\Support\MessageText;
 use App\Support\WhatsApp;
 use Illuminate\Contracts\View\View;
@@ -231,9 +232,9 @@ class MessageTemplateController extends Controller
             'program' => $lead?->program?->name,
             'tanggal' => $data['tanggal'] ?? $date?->format('Y-m-d'),
             'jam' => $data['jam'] ?? $date?->format('H:i'),
-            'link_pendaftaran' => $data['link_pendaftaran'] ?? config('mars-engagement.registration_url'),
-            'link_grup' => $data['link_grup'] ?? config('mars-engagement.group_url'),
-            'nama_lembaga' => $data['nama_lembaga'] ?? config('mars-engagement.institution_name'),
+            'link_pendaftaran' => $data['link_pendaftaran'] ?? (app(MarsSettings::class)->get('marketing.registration_url') ?: config('mars-engagement.registration_url')),
+            'link_grup' => $data['link_grup'] ?? (app(MarsSettings::class)->get('marketing.group_url') ?: config('mars-engagement.group_url')),
+            'nama_lembaga' => $data['nama_lembaga'] ?? (app(MarsSettings::class)->get('general.organization_name') ?: config('mars-engagement.institution_name')),
         ];
         $rendered = MessageText::render($template, $values);
         $message = $rendered['message'];
