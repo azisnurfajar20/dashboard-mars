@@ -10,7 +10,7 @@
 @section('body')
     <div class="login-intro" data-login-intro aria-hidden="true">
         <span class="login-intro-mark">
-            <img class="login-intro-logo" src="{{ asset('images/mars-intro-logo.png') }}" alt="">
+            <img class="login-intro-logo" src="{{ asset('images/mars-intro-logo-trim.png') }}?v=20261210" alt="">
         </span>
     </div>
     <div class="auth-layout">

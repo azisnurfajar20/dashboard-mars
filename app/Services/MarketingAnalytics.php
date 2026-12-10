@@ -180,10 +180,18 @@ class MarketingAnalytics
 
     private function publishedDecisions($applicationIds)
     {
-        $latest = DB::table('selection_results')->selectRaw('MAX(id) as id')->whereIn('application_id', $applicationIds)->groupBy('application_id');
+        $latest = $this->latestPublishedDecisionIds($applicationIds);
 
         return DB::table('selection_results as decisions')->joinSub($latest, 'latest', 'latest.id', '=', 'decisions.id')
-            ->join('applications', 'applications.id', '=', 'decisions.application_id')->whereNotNull('decisions.published_at');
+            ->join('applications', 'applications.id', '=', 'decisions.application_id');
+    }
+
+    private function latestPublishedDecisionIds($applicationIds)
+    {
+        return DB::table('selection_results')->selectRaw('MAX(id) as id')
+            ->whereIn('application_id', $applicationIds)
+            ->whereNotNull('published_at')
+            ->groupBy('application_id');
     }
 
     private function metric(string $key, string $label, int|float|null $value, int|float|null $previous, string $format, ?string $href, bool $available = true): array
@@ -294,11 +302,10 @@ class MarketingAnalytics
         $registrationCounts = DB::table('registrations')->join('applications', 'applications.id', '=', 'registrations.application_id')->join('leads', 'leads.id', '=', 'applications.lead_id')
             ->whereIn('applications.lead_id', (clone $leads)->select('leads.id'))->where('registrations.status', 'registered')
             ->selectRaw('leads.assigned_user_id as user_id, COUNT(DISTINCT leads.id) as total')->groupBy('leads.assigned_user_id')->pluck('total', 'user_id');
-        $latestPublished = DB::table('selection_results')->selectRaw('MAX(id) as id')
-            ->whereIn('application_id', $applicationIds)->groupBy('application_id');
+        $latestPublished = $this->latestPublishedDecisionIds($applicationIds);
         $acceptedCounts = DB::table('selection_results as decision')->joinSub($latestPublished, 'latest', 'latest.id', '=', 'decision.id')
             ->join('applications', 'applications.id', '=', 'decision.application_id')->join('leads', 'leads.id', '=', 'applications.lead_id')
-            ->whereNotNull('decision.published_at')->whereIn('decision.outcome', ['accepted', 'conditionally_accepted'])
+            ->whereIn('decision.outcome', ['accepted', 'conditionally_accepted'])
             ->selectRaw('leads.assigned_user_id as user_id, COUNT(DISTINCT leads.id) as total')->groupBy('leads.assigned_user_id')->pluck('total', 'user_id');
 
         return $groups->map(function ($row, $key) use ($followups, $appCounts, $interviewCounts, $registrationCounts, $acceptedCounts) {

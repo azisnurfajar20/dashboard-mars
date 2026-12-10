@@ -4,7 +4,7 @@
 
 // Sidebar Navigation
 .sidebar-nav {
-  padding: 0 0.75rem;
+  padding: $spacer 0.75rem 0;
 
   .nav {
     --bs-nav-link-padding-x: 0.75rem;
@@ -29,26 +29,23 @@
       }
 
       &:hover {
-        background-color: var(--bs-secondary-bg);
-        color: var(--bs-emphasis-color);
+        background-color: var(--brand-primary-light);
+        color: var(--brand-primary);
 
         i {
-          color: var(--bs-emphasis-color);
+          color: var(--brand-primary);
         }
       }
 
-      // Active state: neutral fill + full-strength ink, with a 2px accent rail as
-      // the only chroma. The old treatment filled the pill with primary-subtle
-      // AND coloured the label AND the icon AND drew a bar — four signals for one
-      // bit of information, and the lavender pill was a large block of decorative
-      // accent in the highest-traffic part of the UI.
+      // Keep the active state restrained while using the brand palette for a
+      // clear selected state.
       &.active {
-        background-color: var(--surface-hover);
-        color: var(--ink-primary);
+        background-color: var(--brand-primary-light);
+        color: var(--brand-primary);
         font-weight: 600;
 
         i {
-          color: var(--ink-primary);
+          color: var(--brand-primary);
         }
 
         &::before {
@@ -63,8 +60,8 @@
         }
 
         &:hover {
-          background-color: var(--surface-hover);
-          color: var(--ink-primary);
+          background-color: var(--brand-primary-light);
+          color: var(--brand-primary);
         }
       }
 
@@ -178,8 +175,21 @@
     }
   }
 }
-
 // Top Navigation
+.mars-brand-logo {
+  display: block;
+  flex: 0 0 auto;
+  width: auto;
+  height: 2.25rem;
+  max-width: 3rem;
+  object-fit: contain;
+}
+
+.mars-brand-name {
+  display: inline-block;
+  line-height: 1.2;
+}
+
 .admin-header {
   .navbar-brand {
     font-weight: 700;
@@ -187,6 +197,11 @@
 
     img {
       margin-right: 0.5rem;
+    }
+
+    .mars-brand-logo {
+      height: 2rem;
+      max-width: 2.75rem;
     }
 
     .h4 {
@@ -468,6 +483,11 @@
 
     .navbar-brand img {
       margin-right: 0;
+    }
+
+    .navbar-brand .mars-brand-logo {
+      height: 1.875rem;
+      max-width: 2.5rem;
     }
 
     .navbar-nav .btn {

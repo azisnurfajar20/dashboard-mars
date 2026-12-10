@@ -62,14 +62,25 @@
   color: var(--ink-primary);
   text-decoration: none;
 
+  .mars-brand-logo {
+    height: 2.75rem;
+    max-width: 3.5rem;
+  }
+
   img {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--border-radius-sm);
+    width: auto;
+    object-fit: contain;
   }
 
   &:hover {
     color: var(--ink-primary);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .auth-brand .mars-brand-logo {
+    height: 2.5rem;
+    max-width: 3.25rem;
   }
 }
 
@@ -345,7 +356,7 @@
   }
 
   em {
-    color: #b9e7ff;
+    color: var(--brand-primary-light);
     font-style: normal;
     font-weight: 700;
   }

@@ -38,7 +38,12 @@ $gray-950: #09090b;
 // --------------------------------------------------------------------------
 // All 600-step: dark enough to hold 4.5:1 against white for text, saturated
 // enough to stay legible as a 2px chart line.
-$primary:   #2563eb;  // Blue 600  — the single accent
+$brand-primary:        #06509B;
+$brand-primary-hover:  #044382;
+$brand-primary-active: #03366B;
+$brand-primary-light:  #E6EFF8;
+$brand-primary-border: #B5CDE5;
+$primary: $brand-primary;
 $secondary: #52525b;  // Zinc 600
 $success:   #16a34a;  // Green 600
 $info:      #0891b2;  // Cyan 600
@@ -207,6 +212,19 @@ $dark-primary: $primary;
 // Runtime custom properties
 // --------------------------------------------------------------------------
 :root {
+  --brand-primary: #{$brand-primary};
+  --brand-primary-hover: #{$brand-primary-hover};
+  --brand-primary-active: #{$brand-primary-active};
+  --brand-primary-light: #{$brand-primary-light};
+  --brand-primary-border: #{$brand-primary-border};
+  --brand-primary-gradient: linear-gradient(135deg, #{$brand-primary} 0%, #{$brand-primary-active} 100%);
+  --brand-primary-rgb: 6, 80, 155;
+  --brand-primary-hover-rgb: 4, 67, 130;
+  --brand-primary-active-rgb: 3, 54, 107;
+  --brand-primary-light-rgb: 230, 239, 248;
+  --brand-primary-border-rgb: 181, 205, 229;
+  --brand-on-primary: #ffffff;
+
   --sidebar-width: #{$sidebar-width};
   --sidebar-mini-width: #{$sidebar-mini-width};
   --header-height: #{$header-height};
@@ -239,7 +257,7 @@ $dark-primary: $primary;
   // Text-emphasis tokens. Bootstrap 5.3 auto-computes these, but its defaults
   // land too light against white for our 600-step base colors. Pinned to the
   // 700-step equivalents, all of which clear 4.5:1 for normal text.
-  --bs-primary-text-emphasis: #1d4ed8;  // Blue 700
+  --bs-primary-text-emphasis: #06509B;
   --bs-success-text-emphasis: #15803d;  // Green 700
   --bs-danger-text-emphasis:  #b91c1c;  // Red 700
   --bs-warning-text-emphasis: #b45309;  // Amber 700
@@ -257,7 +275,7 @@ $dark-primary: $primary;
   --ink-muted: #{$gray-500};
 
   // Lighter against a dark ground — 300-step equivalents.
-  --bs-primary-text-emphasis: #93c5fd;  // Blue 300
+  --bs-primary-text-emphasis: #B5CDE5;
   --bs-success-text-emphasis: #86efac;  // Green 300
   --bs-danger-text-emphasis:  #fca5a5;  // Red 300
   --bs-warning-text-emphasis: #fcd34d;  // Amber 300

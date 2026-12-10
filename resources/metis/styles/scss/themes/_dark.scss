@@ -9,6 +9,8 @@
 // ==========================================================================
 
 [data-bs-theme="dark"] {
+  --brand-primary-text: var(--brand-primary-border);
+  --bs-primary-text-emphasis: var(--brand-primary-text);
   --bs-body-bg: var(--surface-app);
   --bs-body-color: var(--ink-primary);
   --bs-secondary-color: var(--ink-secondary);
@@ -28,6 +30,31 @@
   .admin-sidebar {
     background-color: var(--surface-panel);
     border-right-color: var(--bs-border-color);
+  }
+
+  .sidebar-nav .nav .nav-link {
+    &:hover,
+    &.active {
+      background-color: rgba(var(--brand-primary-rgb), 0.24);
+      color: var(--brand-primary-text);
+
+      i {
+        color: var(--brand-primary-text);
+      }
+    }
+  }
+
+  .sidebar-nav .nav-submenu .nav-link {
+    &:hover,
+    &.active {
+      color: var(--brand-primary-text);
+      background-color: rgba(var(--brand-primary-rgb), 0.24);
+    }
+
+    &.active:hover {
+      color: var(--brand-primary-text);
+      background-color: rgba(var(--brand-primary-rgb), 0.32);
+    }
   }
 
   .card {

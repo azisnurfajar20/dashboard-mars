@@ -28,7 +28,7 @@
 
 /** Fixed-order categorical sequence for light surfaces. */
 const CATEGORICAL_LIGHT = [
-  '#2563eb', // blue 600
+  'var(--brand-primary)', // brand primary
   '#0d9488', // teal 600
   '#d97706', // amber 600
   '#7c3aed', // violet 600
@@ -38,7 +38,7 @@ const CATEGORICAL_LIGHT = [
 
 /** Fixed-order categorical sequence for dark surfaces — stepped, not flipped. */
 const CATEGORICAL_DARK = [
-  '#3b82f6', // blue 500
+  'var(--brand-primary-border)', // brand accent with dark-surface contrast
   '#0d9488', // teal 600
   '#d97706', // amber 600
   '#8b5cf6', // violet 500
@@ -47,7 +47,14 @@ const CATEGORICAL_DARK = [
 ];
 
 /** Single-hue ramp for magnitude. Light → dark; use as many steps as needed. */
-export const SEQUENTIAL_BLUE = ['#bfdbfe', '#93c5fd', '#60a5fa', '#3b82f6', '#2563eb', '#1d4ed8'];
+export const SEQUENTIAL_BLUE = [
+  '#E6EFF8',
+  '#B5CDE5',
+  '#6E9FCC',
+  '#06509B',
+  '#044382',
+  '#03366B',
+];
 
 /**
  * Reserved status colours. These carry meaning, so they are kept out of the
@@ -61,6 +68,13 @@ export const STATUS = {
   info: '#0891b2',
   neutral: '#71717a',
 };
+
+function resolveThemeColor(color) {
+  if (!color.startsWith('var(')) return color;
+
+  const property = color.slice(4, -1).trim();
+  return getComputedStyle(document.documentElement).getPropertyValue(property).trim() || color;
+}
 
 function isDark() {
   return document.documentElement.getAttribute('data-bs-theme') === 'dark';
@@ -79,12 +93,12 @@ function isDark() {
  */
 export function categorical(count) {
   const seq = isDark() ? CATEGORICAL_DARK : CATEGORICAL_LIGHT;
-  return count ? seq.slice(0, count) : [...seq];
+  return (count ? seq.slice(0, count) : [...seq]).map(resolveThemeColor);
 }
 
 /** The accent — series-of-one, and any single-measure chart. */
 export function accent() {
-  return categorical(1)[0];
+  return resolveThemeColor(isDark() ? 'var(--brand-primary-border)' : 'var(--brand-primary)');
 }
 
 /** Recessive ink for axis labels, ticks and legends. Never a series colour. */

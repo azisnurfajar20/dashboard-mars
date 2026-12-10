@@ -2,8 +2,7 @@
     <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom" aria-label="Bilah atas">
         <div class="container-fluid">
             <a class="navbar-brand d-flex align-items-center" href="{{ route('dashboard') }}">
-                <img src="{{ asset('images/mars-mark.svg') }}" alt="" height="32" class="d-inline-block align-text-top me-2">
-                <span class="h4 mb-0 fw-bold text-primary-emphasis">MARS</span>
+                @include('partials.brand', ['textClass' => 'h4 mb-0 fw-bold text-primary-emphasis'])
             </a>
             <button class="hamburger-menu" type="button" data-sidebar-toggle aria-label="Menu utama"
                     aria-controls="admin-sidebar" aria-expanded="false">
@@ -14,7 +13,7 @@
                 <form class="search-container flex-grow-1 mx-4" action="{{ route('leads.index') }}" method="GET" role="search">
                     <div class="position-relative">
                         <input type="search" name="q" class="form-control" maxlength="160"
-                               placeholder="Cari lead..." data-search-input aria-label="Cari lead">
+                            placeholder="Cari lead..." data-search-input aria-label="Cari lead">
                         <i class="bi bi-search position-absolute top-50 end-0 translate-middle-y me-3" aria-hidden="true"></i>
                     </div>
                 </form>

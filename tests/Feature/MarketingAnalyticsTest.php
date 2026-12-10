@@ -45,6 +45,8 @@ class MarketingAnalyticsTest extends TestCase
         DB::table('selection_results')->insert([
             ['application_id' => $firstApp, 'decided_by' => $manager->id, 'outcome' => 'accepted', 'workflow_state' => 'published', 'decided_at' => now()->subMinute(), 'published_at' => now()->subMinute(), 'created_at' => now()->subMinute(), 'updated_at' => now()->subMinute()],
             ['application_id' => $firstApp, 'decided_by' => $manager->id, 'outcome' => 'rejected', 'workflow_state' => 'published', 'decided_at' => now(), 'published_at' => now(), 'created_at' => now(), 'updated_at' => now()],
+            ['application_id' => $secondApp, 'decided_by' => $manager->id, 'outcome' => 'accepted', 'workflow_state' => 'published', 'decided_at' => now()->subMinute(), 'published_at' => now()->subMinute(), 'created_at' => now()->subMinute(), 'updated_at' => now()->subMinute()],
+            ['application_id' => $secondApp, 'decided_by' => $manager->id, 'outcome' => 'rejected', 'workflow_state' => 'draft', 'decided_at' => now(), 'published_at' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         $analytics = app(MarketingAnalytics::class);
@@ -62,8 +64,8 @@ class MarketingAnalyticsTest extends TestCase
         $managerData = $analytics->build($manager, ['from' => now('Asia/Jakarta')->toDateString(), 'to' => now('Asia/Jakarta')->toDateString()]);
         $this->assertSame(2, $managerData['metrics'][0]['value']);
         $this->assertSame(2, $managerData['admission']['applicants']);
-        $this->assertSame(0, $managerData['admission']['accepted']);
-        $this->assertSame(0, collect($managerData['team']['rows'])->firstWhere('user_id', $staff->id)['accepted']);
+        $this->assertSame(1, $managerData['admission']['accepted']);
+        $this->assertSame(1, collect($managerData['team']['rows'])->firstWhere('user_id', $staff->id)['accepted']);
     }
 
     public function test_zero_denominators_are_not_reported_as_zero_percent_and_finance_is_role_gated(): void

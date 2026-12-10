@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex">
     <meta name="theme-color" content="#2563eb">
     <title>@yield('title') · MARS</title>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/mars-mark.svg') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-duper.png') }}">
     @vite('resources/js/mars.js')
 </head>
 <body>

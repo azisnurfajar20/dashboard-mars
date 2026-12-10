@@ -458,7 +458,7 @@
     }
 
     &.folder {
-      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      background: var(--brand-primary-gradient);
       color: white;
     }
 

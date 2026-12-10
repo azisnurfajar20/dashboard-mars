@@ -4,37 +4,37 @@
 
 // Primary Button Fixes - Ensure proper contrast and colors
 .btn-primary {
-  color: #ffffff !important;
-  background-color: #{$primary};
-  border-color: #{$primary};
+  color: var(--brand-on-primary);
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
   
   &:hover {
-    color: #ffffff !important;
-    background-color: darken($primary, 8%);
-    border-color: darken($primary, 8%);
+    color: var(--brand-on-primary);
+    background-color: var(--brand-primary-hover);
+    border-color: var(--brand-primary-hover);
   }
   
   &:focus,
   &.focus {
-    color: #ffffff !important;
-    background-color: darken($primary, 8%);
-    border-color: darken($primary, 8%);
+    color: var(--brand-on-primary);
+    background-color: var(--brand-primary-hover);
+    border-color: var(--brand-primary-hover);
     box-shadow: 0 0 0 0.2rem rgba($primary, 0.25);
   }
   
   &:active,
   &.active,
   .show > &.dropdown-toggle {
-    color: #ffffff !important;
-    background-color: darken($primary, 10%);
-    border-color: darken($primary, 10%);
+    color: var(--brand-on-primary);
+    background-color: var(--brand-primary-active);
+    border-color: var(--brand-primary-active);
   }
   
   &:disabled,
   &.disabled {
-    color: #ffffff !important;
-    background-color: #{$primary};
-    border-color: #{$primary};
+    color: var(--brand-on-primary);
+    background-color: var(--brand-primary);
+    border-color: var(--brand-primary);
     opacity: 0.65;
   }
 }
@@ -44,12 +44,12 @@
 // (the bright #6366f1 against white is only ~4.2:1 — fails AA for normal text).
 .btn-outline-primary {
   color: var(--bs-primary-text-emphasis);
-  border-color: #{$primary};
+  border-color: var(--brand-primary);
 
   &:hover {
-    color: #ffffff !important;
-    background-color: #{$primary};
-    border-color: #{$primary};
+    color: var(--brand-on-primary);
+    background-color: var(--brand-primary);
+    border-color: var(--brand-primary);
   }
 
   &:focus,
@@ -60,9 +60,9 @@
   &:active,
   &.active,
   .show > &.dropdown-toggle {
-    color: #ffffff !important;
-    background-color: #{$primary};
-    border-color: #{$primary};
+    color: var(--brand-on-primary);
+    background-color: var(--brand-primary-active);
+    border-color: var(--brand-primary-active);
   }
 
   &:disabled,

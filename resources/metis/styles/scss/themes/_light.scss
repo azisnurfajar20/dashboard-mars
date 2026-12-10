@@ -3,6 +3,7 @@
 // ==========================================================================
 
 [data-bs-theme="light"] {
+  --bs-primary-text-emphasis: var(--brand-primary);
   --bs-body-bg: var(--surface-app);
   --bs-body-color: var(--ink-primary);
   --bs-secondary-color: var(--ink-secondary);
