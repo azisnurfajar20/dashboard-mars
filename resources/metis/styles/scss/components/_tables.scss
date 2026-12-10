@@ -133,6 +133,27 @@
   padding: 0.35em 0.65em;
   font-weight: 500;
   letter-spacing: 0.025em;
+  color: var(--badge-secondary-text);
+  background-color: var(--badge-secondary-bg);
+  border: 1px solid var(--badge-secondary-border);
+}
+
+// Status chips stay soft; Bootstrap's bg/text-bg utility colors are solid and
+// often pair a badge with the wrong inherited text color. These scoped rules
+// override those utility values only when they are used on a badge.
+@each $tone, $colors in $badge-palette {
+  .badge.bg-#{$tone},
+  .badge.text-bg-#{$tone},
+  .badge.bg-#{$tone}-subtle,
+  .badge-soft-#{$tone} {
+    color: var(--badge-#{$tone}-text) !important;
+    background-color: var(--badge-#{$tone}-bg) !important;
+    border-color: var(--badge-#{$tone}-border);
+  }
+
+  .badge.text-#{$tone}-emphasis {
+    color: var(--badge-#{$tone}-text) !important;
+  }
 }
 
 // Action Buttons

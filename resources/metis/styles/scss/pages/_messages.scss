@@ -711,13 +711,13 @@
           color: white;
 
           &:hover {
-            background: var(--bs-primary);
+            background: var(--brand-primary-hover);
             transform: scale(1.05);
           }
 
           &:disabled {
-            background: rgba(var(--bs-secondary-rgb), 0.3);
-            color: var(--messages-text-muted);
+            background: var(--button-disabled-bg);
+            color: var(--button-disabled-text);
             transform: none;
             cursor: not-allowed;
           }

@@ -5,7 +5,7 @@
 @section('content')
     @php
         $taskStatuses = ['open' => 'Terbuka', 'completed' => 'Selesai', 'cancelled' => 'Dibatalkan'];
-        $statusColors = ['open' => 'primary', 'completed' => 'success', 'cancelled' => 'secondary'];
+        $statusColors = ['open' => 'primary', 'completed' => 'teal', 'cancelled' => 'secondary'];
     @endphp
 
     <div class="d-flex justify-content-between align-items-center mb-4">

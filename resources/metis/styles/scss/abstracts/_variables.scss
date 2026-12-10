@@ -44,13 +44,39 @@ $brand-primary-active: #03366B;
 $brand-primary-light:  #E6EFF8;
 $brand-primary-border: #B5CDE5;
 $primary: $brand-primary;
-$secondary: #52525b;  // Zinc 600
-$success:   #16a34a;  // Green 600
-$info:      #0891b2;  // Cyan 600
-$warning:   #d97706;  // Amber 600
+$secondary: #64748B;
+$success:   #15803D;
+$info:      #0369A1;
+$warning:   #F59E0B;
 $danger:    #dc2626;  // Red 600
-$light:     $gray-50;
-$dark:      $gray-900;
+$light:     #F1F5F9;
+$dark:      #1E293B;
+$button-disabled-bg: #E2E8F0;
+$button-disabled-text: #64748B;
+
+$badge-palette: (
+  "primary": (#E6EFF8, #06509B, #B5CDE5),
+  "secondary": (#F1F5F9, #475569, #E2E8F0),
+  "success": (#DCFCE7, #166534, #BBF7D0),
+  "danger": (#FEE2E2, #991B1B, #FECACA),
+  "warning": (#FEF3C7, #92400E, #FDE68A),
+  "info": (#DBEAFE, #1E40AF, #BFDBFE),
+  "light": (#F1F5F9, #334155, #E2E8F0),
+  "dark": (#F1F5F9, #334155, #E2E8F0),
+  "teal": (#CCFBF1, #115E59, #99F6E4),
+);
+
+$badge-palette-dark: (
+  "primary": (#172554, #DBEAFE, #1E3A8A),
+  "secondary": (#334155, #E2E8F0, #475569),
+  "success": (#14532D, #DCFCE7, #166534),
+  "danger": (#7F1D1D, #FEE2E2, #991B1B),
+  "warning": (#713F12, #FEF3C7, #92400E),
+  "info": (#1E3A8A, #DBEAFE, #1E40AF),
+  "light": (#334155, #E2E8F0, #475569),
+  "dark": (#334155, #E2E8F0, #475569),
+  "teal": (#134E4A, #CCFBF1, #115E59),
+);
 
 // Extended palette — used by charts and the showcase pages only.
 $purple: #7c3aed;
@@ -212,6 +238,13 @@ $dark-primary: $primary;
 // Runtime custom properties
 // --------------------------------------------------------------------------
 :root {
+  @each $tone, $colors in $badge-palette {
+    --badge-#{$tone}-bg: #{nth($colors, 1)};
+    --badge-#{$tone}-text: #{nth($colors, 2)};
+    --badge-#{$tone}-border: #{nth($colors, 3)};
+  }
+  --button-disabled-bg: #{$button-disabled-bg};
+  --button-disabled-text: #{$button-disabled-text};
   --brand-primary: #{$brand-primary};
   --brand-primary-hover: #{$brand-primary-hover};
   --brand-primary-active: #{$brand-primary-active};

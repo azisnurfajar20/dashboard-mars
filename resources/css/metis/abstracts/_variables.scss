@@ -39,13 +39,13 @@ $gray-950: #09090b;
 // All 600-step: dark enough to hold 4.5:1 against white for text, saturated
 // enough to stay legible as a 2px chart line.
 $primary:   #06509B;  // MARS brand primary
-$secondary: #52525b;  // Zinc 600
-$success:   #16a34a;  // Green 600
-$info:      #0891b2;  // Cyan 600
-$warning:   #d97706;  // Amber 600
-$danger:    #dc2626;  // Red 600
-$light:     $gray-50;
-$dark:      $gray-900;
+$secondary: #64748B;
+$success:   #15803D;
+$info:      #0369A1;
+$warning:   #F59E0B;
+$danger:    #DC2626;
+$light:     #F1F5F9;
+$dark:      #1E293B;
 
 // Extended palette — used by charts and the showcase pages only.
 $purple: #7c3aed;

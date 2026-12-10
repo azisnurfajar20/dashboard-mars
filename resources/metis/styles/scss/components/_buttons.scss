@@ -1,316 +1,126 @@
 // ==========================================================================
-// Button Components - Enhanced Bootstrap 5 Button Styling
+// Semantic Button Colors — Bootstrap 5
 // ==========================================================================
 
-// Primary Button Fixes - Ensure proper contrast and colors
-.btn-primary {
-  color: var(--brand-on-primary);
-  background-color: var(--brand-primary);
-  border-color: var(--brand-primary);
-  
-  &:hover {
-    color: var(--brand-on-primary);
-    background-color: var(--brand-primary-hover);
-    border-color: var(--brand-primary-hover);
-  }
-  
-  &:focus,
-  &.focus {
-    color: var(--brand-on-primary);
-    background-color: var(--brand-primary-hover);
-    border-color: var(--brand-primary-hover);
-    box-shadow: 0 0 0 0.2rem rgba($primary, 0.25);
-  }
-  
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: var(--brand-on-primary);
-    background-color: var(--brand-primary-active);
-    border-color: var(--brand-primary-active);
-  }
-  
-  &:disabled,
-  &.disabled {
-    color: var(--brand-on-primary);
-    background-color: var(--brand-primary);
-    border-color: var(--brand-primary);
-    opacity: 0.65;
+$button-variants: (
+  "primary": ($brand-primary, #FFFFFF, $brand-primary-hover, $brand-primary-active),
+  "secondary": ($secondary, #FFFFFF, darken($secondary, 7%), darken($secondary, 10%)),
+  "success": ($success, #FFFFFF, darken($success, 7%), darken($success, 10%)),
+  "danger": ($danger, #FFFFFF, darken($danger, 7%), darken($danger, 10%)),
+  "warning": ($warning, #422006, darken($warning, 7%), darken($warning, 10%)),
+  "info": ($info, #FFFFFF, darken($info, 7%), darken($info, 10%)),
+  "light": ($light, #334155, darken($light, 5%), darken($light, 8%)),
+  "dark": ($dark, #FFFFFF, lighten($dark, 7%), lighten($dark, 10%)),
+);
+
+@each $variant, $colors in $button-variants {
+  $background: nth($colors, 1);
+  $foreground: nth($colors, 2);
+  $hover-background: nth($colors, 3);
+  $active-background: nth($colors, 4);
+
+  .btn-#{$variant} {
+    --bs-btn-color: #{$foreground};
+    --bs-btn-bg: #{$background};
+    --bs-btn-border-color: #{$background};
+    --bs-btn-hover-color: #{$foreground};
+    --bs-btn-hover-bg: #{$hover-background};
+    --bs-btn-hover-border-color: #{$hover-background};
+    --bs-btn-focus-shadow-rgb: #{to-rgb($background)};
+    --bs-btn-active-color: #{$foreground};
+    --bs-btn-active-bg: #{$active-background};
+    --bs-btn-active-border-color: #{$active-background};
+    --bs-btn-disabled-color: var(--button-disabled-text);
+    --bs-btn-disabled-bg: var(--button-disabled-bg);
+    --bs-btn-disabled-border-color: var(--button-disabled-bg);
+    --bs-btn-disabled-opacity: 1;
   }
 }
 
-// Outline Primary Button
-// Resting text uses the darker -text-emphasis token so it meets WCAG AA on white
-// (the bright #6366f1 against white is only ~4.2:1 — fails AA for normal text).
-.btn-outline-primary {
-  color: var(--bs-primary-text-emphasis);
-  border-color: var(--brand-primary);
+$button-outline-inks: (
+  "primary": $brand-primary,
+  "secondary": #475569,
+  "success": #166534,
+  "danger": #991B1B,
+  "warning": #92400E,
+  "info": #075985,
+  "light": #334155,
+  "dark": #1E293B,
+);
 
-  &:hover {
-    color: var(--brand-on-primary);
-    background-color: var(--brand-primary);
-    border-color: var(--brand-primary);
-  }
+@each $variant, $colors in $button-variants {
+  $background: nth($colors, 1);
+  $foreground: nth($colors, 2);
+  $hover-background: nth($colors, 3);
+  $active-background: nth($colors, 4);
+  $outline-ink: map-get($button-outline-inks, $variant);
 
-  &:focus,
-  &.focus {
-    box-shadow: 0 0 0 0.2rem rgba($primary, 0.25);
-  }
-
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: var(--brand-on-primary);
-    background-color: var(--brand-primary-active);
-    border-color: var(--brand-primary-active);
-  }
-
-  &:disabled,
-  &.disabled {
-    color: var(--bs-primary-text-emphasis);
-    background-color: transparent;
+  .btn-outline-#{$variant} {
+    --bs-btn-color: #{$outline-ink};
+    --bs-btn-border-color: #{$outline-ink};
+    --bs-btn-hover-color: #{$foreground};
+    --bs-btn-hover-bg: #{$background};
+    --bs-btn-hover-border-color: #{$background};
+    --bs-btn-focus-shadow-rgb: #{to-rgb($outline-ink)};
+    --bs-btn-active-color: #{$foreground};
+    --bs-btn-active-bg: #{$active-background};
+    --bs-btn-active-border-color: #{$active-background};
+    --bs-btn-disabled-color: var(--button-disabled-text);
+    --bs-btn-disabled-bg: var(--button-disabled-bg);
+    --bs-btn-disabled-border-color: var(--button-disabled-bg);
+    --bs-btn-disabled-opacity: 1;
   }
 }
 
-// Secondary Button - Ensure proper contrast
-.btn-secondary {
-  color: #ffffff !important;
-  background-color: #{$secondary};
-  border-color: #{$secondary};
-  
-  &:hover {
-    color: #ffffff !important;
-    background-color: darken($secondary, 8%);
-    border-color: darken($secondary, 8%);
-  }
-  
-  &:focus,
-  &.focus {
-    color: #ffffff !important;
-    background-color: darken($secondary, 8%);
-    border-color: darken($secondary, 8%);
-    box-shadow: 0 0 0 0.2rem rgba($secondary, 0.25);
-  }
-  
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: #ffffff !important;
-    background-color: darken($secondary, 10%);
-    border-color: darken($secondary, 10%);
+.btn:disabled,
+.btn.disabled,
+fieldset:disabled .btn {
+  color: var(--button-disabled-text);
+  background-color: var(--button-disabled-bg);
+  border-color: var(--button-disabled-bg);
+  opacity: 1;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+
+  .bi {
+    color: inherit;
   }
 }
 
-// Success Button
-.btn-success {
-  color: #ffffff !important;
-  background-color: #{$success};
-  border-color: #{$success};
-  
-  &:hover {
-    color: #ffffff !important;
-    background-color: darken($success, 8%);
-    border-color: darken($success, 8%);
-  }
-  
-  &:focus,
-  &.focus {
-    color: #ffffff !important;
-    background-color: darken($success, 8%);
-    border-color: darken($success, 8%);
-    box-shadow: 0 0 0 0.2rem rgba($success, 0.25);
-  }
-  
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: #ffffff !important;
-    background-color: darken($success, 10%);
-    border-color: darken($success, 10%);
-  }
-}
-
-// Danger Button
-.btn-danger {
-  color: #ffffff !important;
-  background-color: #{$danger};
-  border-color: #{$danger};
-  
-  &:hover {
-    color: #ffffff !important;
-    background-color: darken($danger, 8%);
-    border-color: darken($danger, 8%);
-  }
-  
-  &:focus,
-  &.focus {
-    color: #ffffff !important;
-    background-color: darken($danger, 8%);
-    border-color: darken($danger, 8%);
-    box-shadow: 0 0 0 0.2rem rgba($danger, 0.25);
-  }
-  
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: #ffffff !important;
-    background-color: darken($danger, 10%);
-    border-color: darken($danger, 10%);
-  }
-}
-
-// Warning Button
-.btn-warning {
-  color: #000000 !important;
-  background-color: #{$warning};
-  border-color: #{$warning};
-  
-  &:hover {
-    color: #000000 !important;
-    background-color: darken($warning, 8%);
-    border-color: darken($warning, 8%);
-  }
-  
-  &:focus,
-  &.focus {
-    color: #000000 !important;
-    background-color: darken($warning, 8%);
-    border-color: darken($warning, 8%);
-    box-shadow: 0 0 0 0.2rem rgba($warning, 0.25);
-  }
-  
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: #000000 !important;
-    background-color: darken($warning, 10%);
-    border-color: darken($warning, 10%);
-  }
-}
-
-// Info Button
-.btn-info {
-  color: #ffffff !important;
-  background-color: #{$info};
-  border-color: #{$info};
-  
-  &:hover {
-    color: #ffffff !important;
-    background-color: darken($info, 8%);
-    border-color: darken($info, 8%);
-  }
-  
-  &:focus,
-  &.focus {
-    color: #ffffff !important;
-    background-color: darken($info, 8%);
-    border-color: darken($info, 8%);
-    box-shadow: 0 0 0 0.2rem rgba($info, 0.25);
-  }
-  
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: #ffffff !important;
-    background-color: darken($info, 10%);
-    border-color: darken($info, 10%);
-  }
-}
-
-// Light Button
-.btn-light {
-  color: #000000 !important;
-  background-color: #{$light};
-  border-color: #{$light};
-  
-  &:hover {
-    color: #000000 !important;
-    background-color: darken($light, 8%);
-    border-color: darken($light, 8%);
-  }
-  
-  &:focus,
-  &.focus {
-    color: #000000 !important;
-    background-color: darken($light, 8%);
-    border-color: darken($light, 8%);
-    box-shadow: 0 0 0 0.2rem rgba($light, 0.25);
-  }
-  
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: #000000 !important;
-    background-color: darken($light, 10%);
-    border-color: darken($light, 10%);
-  }
-}
-
-// Dark Button
-.btn-dark {
-  color: #ffffff !important;
-  background-color: #{$dark};
-  border-color: #{$dark};
-  
-  &:hover {
-    color: #ffffff !important;
-    background-color: lighten($dark, 8%);
-    border-color: lighten($dark, 8%);
-  }
-  
-  &:focus,
-  &.focus {
-    color: #ffffff !important;
-    background-color: lighten($dark, 8%);
-    border-color: lighten($dark, 8%);
-    box-shadow: 0 0 0 0.2rem rgba($dark, 0.25);
-  }
-  
-  &:active,
-  &.active,
-  .show > &.dropdown-toggle {
-    color: #ffffff !important;
-    background-color: lighten($dark, 10%);
-    border-color: lighten($dark, 10%);
-  }
-}
-
-// Enhanced Button Styling
+// Keep the template's existing button shape, sizing and interaction behavior.
 .btn {
   font-weight: 500;
   text-decoration: none;
   transition: all 0.2s ease-in-out;
   border-radius: var(--border-radius-sm);
-  
-  // Remove text decoration on hover for all buttons
+
   &:hover {
     text-decoration: none;
     transform: translateY(-1px);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
   }
-  
+
   &:active,
   &.active {
     transform: translateY(0);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
   }
-  
-  // Bootstrap's box-shadow ring is the visible focus indicator on mouse focus.
-  // For keyboard focus, ensure a strong visible outline.
+
   &:focus-visible {
     outline: 2px solid var(--bs-primary);
     outline-offset: 2px;
   }
-  
-  // Icon spacing
-  i {
-    &:first-child:not(:last-child) {
-      margin-right: 0.5rem;
-    }
-    
-    &:last-child:not(:first-child) {
-      margin-left: 0.5rem;
-    }
+
+  .bi {
+    color: inherit;
+  }
+
+  &:disabled:hover,
+  &.disabled:hover,
+  fieldset:disabled &:hover {
+    transform: none;
+    box-shadow: none;
   }
 }
 
@@ -349,7 +159,7 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  
+
   &:hover {
     transform: scale(1.05);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
@@ -361,32 +171,6 @@
   .btn {
     &:hover {
       transform: none;
-    }
-  }
-}
-
-// Dark theme adjustments
-[data-bs-theme="dark"] {
-  .btn-light {
-    color: #000000 !important;
-    background-color: #f8f9fa;
-    border-color: #f8f9fa;
-    
-    &:hover {
-      color: #000000 !important;
-      background-color: #e9ecef;
-      border-color: #e9ecef;
-    }
-  }
-  
-  .btn-outline-secondary {
-    color: #adb5bd;
-    border-color: #6c757d;
-    
-    &:hover {
-      color: #ffffff !important;
-      background-color: #6c757d;
-      border-color: #6c757d;
     }
   }
 }

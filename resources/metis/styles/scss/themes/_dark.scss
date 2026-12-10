@@ -11,6 +11,14 @@
 [data-bs-theme="dark"] {
   --brand-primary-text: var(--brand-primary-border);
   --bs-primary-text-emphasis: var(--brand-primary-text);
+  @each $tone, $colors in $badge-palette-dark {
+    --badge-#{$tone}-bg: #{nth($colors, 1)};
+    --badge-#{$tone}-text: #{nth($colors, 2)};
+    --badge-#{$tone}-border: #{nth($colors, 3)};
+    --bs-#{$tone}-bg-subtle: var(--badge-#{$tone}-bg);
+    --bs-#{$tone}-text-emphasis: var(--badge-#{$tone}-text);
+    --bs-#{$tone}-border-subtle: var(--badge-#{$tone}-border);
+  }
   --bs-body-bg: var(--surface-app);
   --bs-body-color: var(--ink-primary);
   --bs-secondary-color: var(--ink-secondary);

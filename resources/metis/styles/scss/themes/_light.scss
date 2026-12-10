@@ -4,6 +4,11 @@
 
 [data-bs-theme="light"] {
   --bs-primary-text-emphasis: var(--brand-primary);
+  @each $tone, $colors in $badge-palette {
+    --bs-#{$tone}-bg-subtle: var(--badge-#{$tone}-bg);
+    --bs-#{$tone}-text-emphasis: var(--badge-#{$tone}-text);
+    --bs-#{$tone}-border-subtle: var(--badge-#{$tone}-border);
+  }
   --bs-body-bg: var(--surface-app);
   --bs-body-color: var(--ink-primary);
   --bs-secondary-color: var(--ink-secondary);

@@ -4,7 +4,7 @@
 @section('content')
 @php
     $periodLinks = ['daily' => 'Harian', 'weekly' => 'Mingguan', 'monthly' => 'Bulanan', 'outreach' => 'Sosialisasi & kunjungan', 'individual' => 'Perorangan'];
-    $statusTone = ['planned' => 'secondary', 'in_progress' => 'primary', 'completed' => 'success', 'postponed' => 'warning', 'cancelled' => 'dark', 'overdue' => 'danger'];
+    $statusTone = ['planned' => 'secondary', 'in_progress' => 'primary', 'completed' => 'teal', 'postponed' => 'warning', 'cancelled' => 'dark', 'overdue' => 'danger'];
     $optionKeys = ['pic' => 'users', 'school' => 'schools', 'program' => 'programs', 'type' => 'types', 'status' => 'statuses'];
     $reportHeading = $periodLinks[$filters['report'] ?? ''] ?? 'Aktivitas';
     $performance = collect($performance ?? []);
